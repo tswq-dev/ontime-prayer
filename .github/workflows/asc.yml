@@ -22,4 +22,5 @@ jobs:
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
           SUBMIT: ${{ contains(github.event.head_commit.message, '[submit]') && '1' || '' }}
+          STATUS: ${{ contains(github.event.head_commit.message, '[status]') && '1' || '' }}
         run: python3 tools/asc/publish.py

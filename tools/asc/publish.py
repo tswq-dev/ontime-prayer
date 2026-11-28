@@ -248,7 +248,17 @@ def submit(vid):
     call('PATCH', f'/v1/reviewSubmissions/{sub["id"]}',
          {'data': {'type': 'reviewSubmissions', 'id': sub['id'], 'attributes': {'submitted': True}}})
 
+def status():
+    for v in call('GET', f'/v1/apps/{APP}/appStoreVersions?filter[platform]=IOS&limit=5')['data']:
+        a = v['attributes']; print('version', a['versionString'], state(a), a.get('releaseType'), a.get('createdDate'))
+    for r in call('GET', f'/v1/reviewSubmissions?filter[app]={APP}&limit=5')['data']:
+        a = r['attributes']; print('submission', a.get('state'), a.get('submittedDate'))
+    for b in call('GET', f'/v1/builds?filter[app]={APP}&sort=-uploadedDate&limit=4')['data']:
+        a = b['attributes']; print('build', a['version'], a['processingState'], a.get('uploadedDate'))
+
 def main():
+    if os.environ.get('STATUS') == '1':
+        status(); return
     v = version(); vid, vstr = v['id'], v['attributes']['versionString']
     i = app_info(); iid = i['id']
     set_version(vid)
