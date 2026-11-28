@@ -22,6 +22,8 @@ targets:
       - path: Shared
       # the widget art (the Android drawing in Swift, 0.31): the app draws the previews with it
       - path: Art
+      - path: Privacy/App/PrivacyInfo.xcprivacy   # Apple's privacy manifest (1.0.1): no tracking, no data; UserDefaults for the app's own settings
+        buildPhase: resources
       - path: ../android/app/src/main/assets/www
         type: folder
         buildPhase: resources
@@ -86,6 +88,8 @@ targets:
       - path: Shared
       - path: Art
       # the widget fonts, every weight the looks can pick (the Android ones)
+      - path: Privacy/Widgets/PrivacyInfo.xcprivacy   # the widgets' manifest: file dates of the shared data
+        buildPhase: resources
       - path: ../android/app/src/main/assets/wfonts/kufi.ttf
         buildPhase: resources
       - path: ../android/app/src/main/assets/wfonts/ruqaa400.ttf

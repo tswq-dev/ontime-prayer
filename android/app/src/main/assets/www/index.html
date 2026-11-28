@@ -590,7 +590,9 @@ body[data-font="ruqaa"] .as-main .nm{font-size:min(118px,28vw)}
 .iosonly{display:none}
 html.ios .iosonly{display:block}
 html.ios .srow.iosonly{display:flex}
-html.ios .andonly{display:none!important}
+/* Android only on iPhone, except what AlarmKit brings (.akshow, iOS 26); strong so a script's display:'' can't show it (1.0.1) */
+html.ios .andonly:not(.akshow){display:none!important}
+html.ios:not(.ak) .akshow{display:none!important}
 html.ios.ak .akshow:not([hidden]){display:block}
 html.ios #fsOpt{display:none}
 /* the design picker in settings */
@@ -1144,6 +1146,7 @@ Object.assign(EN, {"تأكيد الاستيقاظ": "Wake-up check", "منبّه
 Object.assign(EN, {"التذكيرات اختيارية، وتفعّلها لكل صلاة من إعداداتها: قبل الأذان، وقبل خروج الوقت، والإقامة، وكتم الجوال. اختر هنا صوتها إن فعّلتها. والعبارة الصوتية مثل «اقترب موعد أذان العصر».": "Reminders are optional; you turn them on in each prayer's settings: before the adhan, before the time ends, the iqama and muting the phone. Pick their sound here, for when you do. The spoken phrase is like “The Asr adhan is near”."});
 Object.assign(EN, {"صوت الجوال": "Phone sound", "صوت الآيفون": "iPhone sound", "أصوات المنبّه": "Alarm sounds", "هادئة": "Gentle", "قوية": "Strong", "أجراس": "Bells", "شروق": "Sunrise", "نسيم": "Breeze", "تنبيه حاد": "Sharp beeps", "متصاعد": "Rising", "نبض سريع": "Fast pulse", "أعلى صوت": "Loudest", "يرفع صوت المنبّه في الجوال إلى أقصاه حتى توقفه، ثم يعيده كما كان": "Turns the phone's alarm volume all the way up until you stop it, then puts it back", "يقوى الصوت مع السلسلة": "Gets louder through the series", "أول منبّه بصوتك المختار، وما بعده بصوت قوي": "The first with your sound, the rest with a strong one", "استمع": "Listen"});
 Object.assign(EN, {"الأذان كمنبّه": "Adhan as an alarm", "يعمل حتى لو كان الجوال صامتاً، ويظهر بشاشة المنبّه. واضغط «الأذان كاملاً» لسماعه في التطبيق.": "Sounds even on silent and shows as an alarm. Tap “Full adhan” to hear it in the app.", "مطفأ: يأتي الأذان إشعاراً، وإذا كان الجوال صامتاً يأتي دون صوت.": "Off: the adhan comes as a notification, silent when the phone is on silent.", "يعمل حتى لو كان الجوال صامتاً، ويظهر بشاشة المنبّه.": "Sounds even on silent and shows as an alarm.", "الفجر فقط": "Fajr only", "كل الصلوات": "All prayers", "لا": "No"});
+Object.assign(EN, {"تغيير المدينة": "Change city", "الوقت المتبقي، اضغط لتغيير الصيغة": "Time left, tap to change the format", "المزيد في الأسفل": "More below", "استكشف السماء كاملة": "Explore the whole sky", "إغلاق": "Close", "لاحقاً": "Later", "القبلة": "Qibla", "اضغط «إضافة ويدجت». ولتغيير ألوانه وخطه وما يعرضه: الإعدادات ← الويدجت في التطبيق.": "Tap “Add Widget”. To change its colours, font and contents: Settings → Widgets in the app."});
 Object.assign(EN, {"ويدجت الآيفون": "iPhone widgets", "كيف تضيفها": "How to add them", "ما فيها": "What there is", "عدّ على شاشة القفل": "Lock screen countdown", "اضغط مطوّلاً على مكان فارغ في الشاشة الرئيسية حتى تهتز الأيقونات.": "Touch and hold an empty spot on the Home Screen until the icons jiggle.", "اضغط «تعديل» في الأعلى ثم «إضافة ويدجت».": "Tap “Edit” at the top, then “Add Widget”.", "ابحث عن «الفجر الصادق» واختر الشكل والحجم.": "Search for “True Fajr” and pick the look and size.", "اضغط «إضافة ويدجت»، ثم اضغط عليها مطوّلاً و«تعديل الويدجت» لتختار اللون والخط.": "Tap “Add Widget”, then touch and hold it and choose “Edit Widget” for its colour and font.", "الصلاة القادمة": "Next prayer", "صغير ومتوسط": "Small and medium", "جدول اليوم": "Today's times", "متوسط وكبير، وبأسهم للأيام": "Medium and large, with arrows for the days", "التاريخ واليوم": "Date and day", "صغير ومتوسط، وسطر لشاشة القفل": "Small and medium, and a line for the Lock Screen", "المنبّه القادم": "Next alarm", "صغير، وسطر لشاشة القفل": "Small, and a line for the Lock Screen", "الصلاة القادمة لشاشة القفل": "Next prayer for the Lock Screen", "دائري ومستطيل وسطر": "Circle, rectangle and line", "تبقى بألوانها حتى لو اخترت الأيقونات الملوّنة أو الشفافة. أما شاشة القفل فيلوّنها الآيفون بلون واحد.": "They keep their colours even with tinted or clear icons. On the Lock Screen the iPhone uses one colour.", "على شاشة القفل": "On the Lock Screen", "عدّ الصلاة القادمة على شاشة القفل": "Count down to the next prayer on the Lock Screen", "بألوان التطبيق وفي الجزيرة، يبدأ كلما فتحت التطبيق ويبقى حتى ٨ ساعات": "In the app's colours and in the Dynamic Island; it starts when you open the app and lasts up to 8 hours"});
 Object.assign(EN, {"جارٍ ضبط المنبّه…": "Setting the alarm…", "لم يُضبط، تأكد من السماح بالمنبّهات": "Not set; check that alarms are allowed", "يعمل بعد": "Goes off in", "اقفل الجوال لترى شكله على شاشة القفل.": "Lock the phone to see how it looks on the lock screen."});
 Object.assign(EN, {"التكبير، ويتكرر حتى توقفه": "The takbir, repeating until you stop it"});
@@ -1329,8 +1332,10 @@ const PICON = {fajr:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" 
 
 /* render */
 function applyLang(){ $('phone').setAttribute('dir', isEn() ? 'ltr' : 'rtl'); $('phone').lang = isEn() ? 'en' : 'ar'; try { btnSync(); } catch(e) {}
-  document.querySelectorAll('.sheet h2:not(#alT):not(#obT):not(#monT):not(#weT):not(#setT), .sheet .sub:not(#alSub):not(#obS):not(#monSub):not(#muSub), .grp, .opt > span:first-child:not(#exOnT), .note:not(#locMsg):not(#muNote):not(#kindNote):not(#remTone):not(#batNote):not(#wHow):not(#weHow):not(#fsNote):not(#ringNote), #wGoT, .tile b, .tile span, #backNow, #skip, #itag, #applyAll, #hintT, #locT, .numrow label, #tourAgain, #privLink, #supBox .supT, #supBox .optsub, #lpNote').forEach(el => { if (el.dataset.ar === undefined) el.dataset.ar = el.textContent; el.textContent = tr(el.dataset.ar); });
-  $('cityQ').placeholder = tr('ابحث عن مدينة'); }
+  document.querySelectorAll('.sheet h2:not(#alT):not(#obT):not(#monT):not(#weT):not(#setT), .sheet .sub:not(#alSub):not(#obS):not(#monSub):not(#muSub), .grp, .opt > span:first-child:not(#exOnT), .note:not(#locMsg):not(#muNote):not(#kindNote):not(#remTone):not(#batNote):not(#wHow):not(#weHow):not(#fsNote):not(#ringNote), #wGoT, .tile b, .tile span, #backNow, #skip, #itag, #applyAll, #hintT, #locT, .numrow label, #tourAgain, #privLink, #supBox .supT, #supBox .optsub, #lpNote, #chSkip').forEach(el => { if (el.dataset.ar === undefined) el.dataset.ar = el.textContent; el.textContent = tr(el.dataset.ar); });
+  $('cityQ').placeholder = tr('ابحث عن مدينة');
+  // the labels read aloud (VoiceOver, TalkBack) in the app's language too (1.0.1)
+  document.querySelectorAll('[aria-label]').forEach(el => { const a = el.dataset.arl || (el.dataset.arl = el.getAttribute('aria-label')); el.setAttribute('aria-label', isEn() ? (EN[a] || a) : a); }); }
 function applyTheme(){ applyLang(); dirty = true; tickKey = ''; const r = document.documentElement; if (S.theme === 'auto') r.removeAttribute('data-theme'); else r.setAttribute('data-theme', S.theme); document.body.dataset.font = S.font; const sky = S.bg === 'sky' && !altOn(); phoneEl.classList.toggle('alton', altOn()); $('alt').hidden = !altOn(); if (!altOn()) { phoneEl.classList.remove('altdark'); phoneEl.style.background = ''; altBg = null; altHtml = ''; } $('band').classList.toggle('sky', S.bg === 'sky'); $('skyGL').style.display = $('skyFX').style.display = $('scrim').style.display = sky ? '' : 'none'; if (sky) startSky(); else { preview = null; if (explore) { explore = false; exK = 0; phoneEl.classList.remove('explore'); band.style.height = ''; } } }
 // what the big text is about: after the adhan (until the iqama, if that countdown is on) the same prayer;
 // between sunrise and Duha, Duha; otherwise the next time
@@ -1617,7 +1622,7 @@ function skyDemo(){ if ($('coach').hidden || tourSteps[tourI] !== 'c:sky') retur
 function tourGo(d){ let i = tourI + d; while (tourSteps[i] === 'qmu' && !muNeeded()) i += d; if (i < tourSteps.length && i >= 0) { tourI = i; tourDraw(); } else tourEnd(); }
 $('chNext').onclick = () => tourGo(1); $('chSkip').onclick = () => tourEnd();
 // «اضبط منبّهاً الآن» (0.34.1), or a tap on the lit alarm icon: a new alarm; the tour goes on once it is saved or left
-let tourAfterAm = -1;
+var tourAfterAm = -1;   // var: closeAll reads it (1.0.1)
 function coachAlarmNow(){ tourAfterAm = tourI + 1; coachHide(); amOpen(0, alDef()); }
 $('chNow').onclick = coachAlarmNow;
 $('chRing').addEventListener('click', () => { if (tourSteps[tourI] === 'c:alm') coachAlarmNow(); });
@@ -1627,7 +1632,7 @@ function tourDraw(){ const st = tourSteps[tourI], b = $('tourBody'); let h = '';
   coachHide(); if (!$('tourSheet').classList.contains('show')) open('tourSheet');
   // the welcome (0.35): the name, its line, and what sets it apart, in a few words each
   if (st === 'hi') h = '<div class="tic">' + TOUR_IC + '</div><h2 id="tourT">' + tr('الفجر الصادق') + '</h2><p class="sub hitag">' + tr('صلاتك على وقتها') + '</p>'
-    + '<ul class="tlist tight">' + HI_PTS.map(p => '<li>' + HI_IC[p[0]] + '<span><b>' + tr(p[1]) + '</b>' + (p[0] === 'taste' ? hiTaste() : tr(p[2])) + '</span></li>').join('') + '</ul>';
+    + '<ul class="tlist tight">' + HI_PTS.filter(p => p[0] !== 'alarm' || hasAlarms()).map(p => '<li>' + HI_IC[p[0]] + '<span><b>' + tr(p[1]) + '</b>' + (p[0] === 'taste' ? hiTaste() : tr(p[2])) + '</span></li>').join('') + '</ul>';
   else if (st === 'home') h = '<h2 id="tourT">' + tr('اختر شكل شاشتك') + '</h2><p class="sub">' + tr('يمكنك تغييره لاحقاً من «الإعدادات» ← «الشاشة الرئيسية».') + '</p><div class="tiles t3" id="tourHomes">'
     + HOMES.map(o => '<button class="tile" data-h="' + o[0] + '" aria-pressed="' + ((S.home || 'mihrab') === o[0]) + '"><i style="' + HOME_PV[o[0]] + '</i><b>' + tr(o[1]) + '</b></button>').join('') + '</div>'
     ;
@@ -1926,7 +1931,7 @@ function drawSky(ts){
     [[0,'الشمال'],[90,'الشرق'],[180,'الجنوب'],[270,'الغرب']].forEach(c => { const az = c[0]*rad, p = project(dirOf(az, (Math.max(ridgeN(az), ridgeF(az), 0) + 2.4)*rad), B); if (p) cx.fillText(c[1], p[0], p[1]); });
     const qa = qibla(city[3], city[4]), kp = project(dirOf(qa, (Math.max(ridgeN(qa), ridgeF(qa), 0) + 0.3)*rad), B);
     if (kp) { const s = 8; cx.globalAlpha = exK; cx.fillStyle = '#0b0b0b'; cx.fillRect(kp[0] - s, kp[1] - s*1.9, s*2, s*1.9); cx.fillStyle = '#d8b25e'; cx.fillRect(kp[0] - s, kp[1] - s*1.35, s*2, 2); cx.strokeStyle = 'rgba(216,178,94,.6)'; cx.lineWidth = 1; cx.strokeRect(kp[0] - s + .5, kp[1] - s*1.9 + .5, s*2 - 1, s*1.9 - 1);
-      cx.fillStyle = '#f3dfa8'; cx.fillText('القبلة', kp[0], kp[1] - s*1.9 - 8); cx.globalAlpha = 1; }
+      cx.fillStyle = '#f3dfa8'; cx.fillText(tr('القبلة'), kp[0], kp[1] - s*1.9 - 8); cx.globalAlpha = 1; }
   }
   $('scrim').style.opacity = String(Math.max(0.15, Math.min(1, (sAlt*deg + 6)/10))*(1 - exK));
 }
@@ -2096,6 +2101,9 @@ document.querySelectorAll('.sheet').forEach(sh => { const f = document.createEle
   sh.addEventListener('focusin', () => sheetFade(sh)); sh.addEventListener('focusout', () => setTimeout(() => sheetFade(sh), 50)); });
 window.addEventListener('resize', () => document.querySelectorAll('.sheet.show').forEach(sheetFade));
 function closeAll(){ $('back').classList.remove('light'); if ($('obSheet').classList.contains('show') && !S.onb) { S.onb = true; save(); }
+  // the alarm editor opened from the tour's last step, closed by a drag or a tap outside: on with the tour (1.0.1), else the
+  // first run stopped there, without asking for notifications
+  if (tourAfterAm >= 0 && $('amSheet').classList.contains('show')) { amClose(); return; }
   if ($('tourSheet').classList.contains('show') && tourThen) { tourThen = false; setTimeout(startOnb, 400); } $('back').classList.remove('show'); document.querySelectorAll('.sheet').forEach(s => { s.classList.remove('show'); s.style.transform = ''; }); hostSheet(false);
   if (qsPending) { qsPending = false; setTimeout(() => offerQs(false), 450); } }
 // the voice sheet goes back to its prayer's sheet
@@ -2529,7 +2537,7 @@ $('amBody').addEventListener('input', e => { if (e.target.id === 'amLabel' && am
 /* ---------- the iPhone's widgets (0.29): the iPhone lets no app add one itself, so the steps; and the next prayer counting down
    on the lock screen in the app's colours (a Live Activity: it starts when the app opens and runs up to 8 hours) ---------- */
 function iwDraw(){ const b = $('iwBox'); if (!b) return;
-  const steps = ['اضغط مطوّلاً على مكان فارغ في الشاشة الرئيسية حتى تهتز الأيقونات.', 'اضغط «تعديل» في الأعلى ثم «إضافة ويدجت».', 'ابحث عن «الفجر الصادق» واختر الشكل والحجم.', 'اضغط «إضافة ويدجت»، ثم اضغط عليها مطوّلاً و«تعديل الويدجت» لتختار اللون والخط.'];
+  const steps = ['اضغط مطوّلاً على مكان فارغ في الشاشة الرئيسية حتى تهتز الأيقونات.', 'اضغط «تعديل» في الأعلى ثم «إضافة ويدجت».', 'ابحث عن «الفجر الصادق» واختر الشكل والحجم.', 'اضغط «إضافة ويدجت». ولتغيير ألوانه وخطه وما يعرضه: الإعدادات ← الويدجت في التطبيق.'];
   const W = [['تسعة عشر تصميماً', 'البانوراما والنافذة والحلقة والجدول والعمود وبأزرار وصلواتي اليوم والتاريخ واليوم والمنبّه القادم وغيرها'], ['على شاشة القفل', 'تسع: الحلقة والصلاة القادمة والخط والصلوات الخمس وشريط اليوم وقمر الليلة والثلث الأخير والتاريخ واليوم والمنبّه القادم']];
   b.innerHTML = '<div class="grp">' + tr('كيف تضيفها') + '</div><ol class="iwsteps">' + steps.map(t => '<li>' + tr(t) + '</li>').join('') + '</ol>'
     + '<div class="grp">' + tr('ما فيها') + '</div><div class="box">' + W.map(w => '<div class="opt"><span>' + tr(w[0]) + '<small class="optsub">' + tr(w[1]) + '</small></span></div>').join('') + '</div>'

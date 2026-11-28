@@ -149,6 +149,13 @@ enum WidgetPress {
     static var handler: ((String) async -> Void)?
     static let queue = "presses.json"
 
+    /// «صلّيت» in the widget: no reminder for that prayer any more, at once (1.0.1; the app did it only when it next ran).
+    static func noRem(_ pk: String) {
+        guard handler == nil else { return }
+        var r = PrayMarks.rem; r[pk] = nil; PrayMarks.rem = r
+        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ["rem:" + pk])
+    }
+
     static func run(_ which: String) async {
         let now = Int(Date().timeIntervalSince1970 * 1000)
         guard let d = KData.load(SharedStore.read()) else { return }
@@ -156,14 +163,14 @@ enum WidgetPress {
         var fx: String? = nil
         switch which {
         case "pray":
-            if let pk = PrayMarks.current(d, now) { PrayMarks.set(pk, true); fx = "prayed|" + pk }
+            if let pk = PrayMarks.current(d, now) { PrayMarks.set(pk, true); fx = "prayed|" + pk; noRem(pk) }
         case "p0", "p1", "p2", "p3", "p4":
             // mark that prayer once its time has come, or take the mark off
             if let pd = d.prayerDay(now), let i = Int(which.dropFirst()) {
                 let k = PrayMarks.PRAY[i], t = pd.optLong(k)
                 if t >= 1 && t <= now {
                     let pk = PrayMarks.pk(k, t)
-                    if PrayMarks.has(pk) { PrayMarks.set(pk, false) } else { PrayMarks.set(pk, true); fx = "prayed|" + pk }
+                    if PrayMarks.has(pk) { PrayMarks.set(pk, false) } else { PrayMarks.set(pk, true); fx = "prayed|" + pk; noRem(pk) }
                 }
             }
         case "mute":
@@ -190,6 +197,7 @@ enum WidgetPress {
                         n.title = ar ? "باقي \(d.digits(String(left))) دقيقة: \(ex?["name"] as? String ?? "")" : "\(left) min left: \(ex?["name"] as? String ?? "")"
                         n.body = (ex?["name"] as? String ?? "") + " " + (ex?["clock"] as? String ?? "")
                         n.sound = .default; n.categoryIdentifier = "REM"; n.interruptionLevel = .timeSensitive
+                        n.userInfo = ["ev": s]   // its «صلّيت» and «ذكّرني بعد» work before the app opens (1.0.1)
                         let tr = UNTimeIntervalNotificationTrigger(timeInterval: max(1, Double(at - now) / 1000), repeats: false)
                         try? await c.add(UNNotificationRequest(identifier: "rem:" + pk, content: n, trigger: tr))
                     }

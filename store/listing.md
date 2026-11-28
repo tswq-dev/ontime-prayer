@@ -16,11 +16,11 @@
 مطابقٌ لأمّ القرى
 • مواقيت مدن المملكة من تقويم أم القرى، أو موقعك بإحداثياته.
 • التاريخ الهجري والميلادي، وجدول الشهر كاملاً.
-• تذكير بصيام الاثنين والخميس والأيام البيض وعرفة وعاشوراء، ومواقيت السحور والإفطار في رمضان.
+• ويدجت لرمضان بالعدّ إلى الإفطار والإمساك، وويدجت تبيّن أيام الصيام المسنونة: الاثنين والخميس والأيام البيض وعرفة وعاشوراء.
 
 تُدرك الوقت قبل خروجه
 • نهاية وقت كل صلاة، ووقت الضرورة للعصر والعشاء.
-• تذكير قبل خروج الوقت بالمدة التي تختارها، من إشعار الأذان نفسه أو من الإعدادات.
+• تذكير قبل خروج الوقت بالمدة التي تختارها، من إشعار الأذان أو شاشته أو ويدجت «بأزرار».
 
 الأذان والتنبيهات
 • أكثر من عشرة مؤذنين أو ملف أذان من جوالك، ولكل صلاة مؤذنها إن أردت، أو التكبيرات فقط، أو إشعار صامت.
@@ -38,7 +38,7 @@
 • عدٌّ تنازلي بالثواني للصلاة القادمة، والوقت المنقضي من الأذان أو المتبقي للإقامة.
 
 طوعُ اختيارك
-• ستة عشر تصميماً للويدجت، تُخصّص خطّها وألوانها وما تعرضه.
+• ستة عشر تصميماً للويدجت (البانوراما منها بحجمين)، وويدجت للمنبّه القادم، تُخصّص خطّها وألوانها وما تعرضه.
 • «صلواتي اليوم» و«بأزرار»: سجّل صلاتك أو اكتم الأذان القادم من الويدجت نفسها.
 • خمسة أشكال لشاشة التطبيق، والوضع الفاتح والداكن، والعربية والإنجليزية.
 
@@ -56,8 +56,9 @@ Umm al-Qura times to the minute, a reminder before each time ends, a Fajr alarm.
 
 **Full description**: the App Store text in `tools/asc/texts.py` (`EN`), with these Android changes: “a muezzin or an
 adhan file from your phone”; the line “The adhan stops with the power or volume button, or by turning the phone face
-down”; alarms “like the Clock alarm, with your phone's alarm sounds or the adhan”; “Sixteen widget designs” and no Lock
-Screen or Dynamic Island lines; “asks for no internet permission”.
+down”; alarms “like the Clock alarm, with your phone's alarm sounds or the adhan” (no “iOS 26” note); “Sixteen widget
+designs (the panorama in two sizes) and a next-alarm widget” and no Lock Screen or Dynamic Island lines; the iqama line
+with “and muting the phone after the iqama for as long as you choose” (Android only); “asks for no internet permission”.
 
 **الفئة**: أسلوب الحياة (Lifestyle). **التصنيف العمري**: للجميع. **الإعلانات**: لا. **الشراء من داخل التطبيق**: لا.
 

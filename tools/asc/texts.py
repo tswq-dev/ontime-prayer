@@ -9,11 +9,11 @@ AR = dict(
 مطابقٌ لأمّ القرى
 • مواقيت مدن المملكة من تقويم أم القرى، أو موقعك بإحداثياته.
 • التاريخ الهجري والميلادي، وجدول الشهر كاملاً.
-• تذكير بصيام الاثنين والخميس والأيام البيض وعرفة وعاشوراء، ومواقيت السحور والإفطار في رمضان.
+• ويدجت لرمضان بالعدّ إلى الإفطار والإمساك، وويدجت تبيّن أيام الصيام المسنونة: الاثنين والخميس والأيام البيض وعرفة وعاشوراء.
 
 تُدرك الوقت قبل خروجه
 • نهاية وقت كل صلاة، ووقت الضرورة للعصر والعشاء.
-• تذكير قبل خروج الوقت بالمدة التي تختارها، من إشعار الأذان نفسه أو من الإعدادات.
+• تذكير قبل خروج الوقت بالمدة التي تختارها، من إشعار الأذان أو شاشته أو ويدجت «بأزرار».
 
 الأذان والتنبيهات
 • أكثر من عشرة مؤذنين، ولكل صلاة مؤذنها إن أردت، أو التكبيرات فقط، أو إشعار صامت.
@@ -21,7 +21,7 @@ AR = dict(
 • أزرار في الإشعار: «صلّيت» و«ذكّرني بعد» و«ذكّرني قبل خروج الوقت».
 
 منبّهٌ يواكب الفجر
-• منبّهات مربوطة بالصلاة: «قبل الفجر بعشرين دقيقة» أو «قبل خروج الوقت» أو «الثلث الأخير من الليل»، يتبدّل موعدها كل يوم مع المواقيت.
+• منبّهات مربوطة بالصلاة (iOS 26 وأحدث): «قبل الفجر بعشرين دقيقة» أو «قبل خروج الوقت» أو «الثلث الأخير من الليل»، يتبدّل موعدها كل يوم مع المواقيت.
 • تعمل كمنبّه الآيفون نفسه، حتى والجوال صامت، مع الغفوة والأيام التي تختارها.
 • «تأكّد أني استيقظت»: يسألك بعد دقائق، ويعمل مرة أخرى إن لم تؤكد.
 
@@ -51,11 +51,11 @@ EN = dict(
 True to Umm al-Qura
 • Times for the cities of Saudi Arabia from the Umm al-Qura calendar, or for your own coordinates.
 • Hijri and Gregorian dates, and the whole month as a table.
-• Fasting reminders for Mondays and Thursdays, the White Days, Arafah and Ashura, and suhoor and iftar times in Ramadan.
+• A Ramadan widget counting down to iftar and imsak, and a widget that marks the sunnah fasting days: Mondays and Thursdays, the White Days, Arafah and Ashura.
 
 Catch the time before it ends
 • When each prayer's time ends, with the necessity time for Asr and Isha.
-• A reminder before the time ends, as early as you choose, from the adhan notification or the settings.
+• A reminder before the time ends, as early as you choose, from the adhan notification, its screen or the “With buttons” widget.
 
 Adhan and alerts
 • More than ten muezzins, a different one per prayer if you like, takbir only, or a silent notification.
@@ -63,7 +63,7 @@ Adhan and alerts
 • Buttons on the notification: “I prayed”, “Remind me in…” and “Remind me before it ends”.
 
 An alarm that keeps pace with Fajr
-• Alarms tied to a prayer: “20 min before Fajr”, “before the time ends” or “the last third of the night”, their time moving with the prayer times every day.
+• Alarms tied to a prayer (iOS 26 or later): “20 min before Fajr”, “before the time ends” or “the last third of the night”, their time moving with the prayer times every day.
 • They work like the iPhone's own alarm, even on silent, with snooze and the days you pick.
 • “Make sure I'm awake”: it asks a few minutes later and goes off again unless you confirm.
 
@@ -86,20 +86,22 @@ WHATS_NEW = {
     '1.0.1': dict(
         ar='''• افتتاحية جديدة يُكتب فيها اسم التطبيق.
 • الجولة التعريفية أوضح، وتنتهي بأيقونة المنبّه لتضبط منبّهك.
-• أزرار ويدجت «بأزرار» تستجيب فوراً، وتذكيرها للصلاة المعروضة.
+• أزرار ويدجت «بأزرار» تستجيب فوراً، وتذكيرها للصلاة التي دخل وقتها أو القادمة.
 • تحسينات وإصلاحات.''',
         en='''• A new opening, with the app's name written in.
 • A clearer tour that ends at the alarm icon, to set your alarm.
-• The “With buttons” widget responds at once, and its reminder is for the prayer shown.
+• The “With buttons” widget responds at once, and its reminder is for the prayer whose time it is, or the next one.
 • Improvements and fixes.'''),
 }
 
-REVIEW_NOTES = '''True Fajr (الفجر الصادق) shows the Umm al-Qura prayer times (Saudi Arabia's official calendar), computed on the device. No account, no login, no server: the app makes no network requests.
+REVIEW_NOTES = '''The app is in Arabic; to see it in English: Settings (gear icon, top left) → المظهر واللغة → English.
 
-Background audio: the adhan (call to prayer) the user chose plays in full when its notification is opened, and keeps playing if the screen locks; it stops with the Stop button.
+True Fajr (الفجر الصادق) shows the Umm al-Qura prayer times (Saudi Arabia's official calendar), computed on the device. No account, no login, no server: the app makes no network requests.
 
-AlarmKit: users create alarms tied to prayer times (for example "20 minutes before Fajr"); they ring like the Clock app's alarms, even on silent. To try: tap the alarm icon at the top left, add an alarm, and use "Try the alarm now".
+Background audio: the adhan (call to prayer) the user chose plays in full when its notification is opened, and keeps playing when the user leaves the app; it stops with the Stop button or, by default, when the screen is locked with the side button (a setting).
+
+AlarmKit (iOS 26 or later): users create alarms tied to prayer times (for example "20 minutes before Fajr"); they ring like the Clock app's alarms, even on silent. To try: tap the alarm icon at the top left, add an alarm, and use «جرّب المنبّه الآن» (Try the alarm now).
 
 Location is optional, used only on the device to pick the nearest city; the city can be chosen from a list instead.
 
-Widgets: Settings (gear) → Widgets shows the designs; "With buttons" and "My prayers today" have buttons that work inside the widget.'''
+Widgets: Settings (gear) → «ويدجت الآيفون» (iPhone widgets) shows the designs; «بأزرار» (With buttons) and «صلواتي اليوم» (My prayers today) have buttons that work inside the widget.'''

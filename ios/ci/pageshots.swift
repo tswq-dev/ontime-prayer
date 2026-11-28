@@ -43,6 +43,7 @@ final class Scheme: NSObject, WKURLSchemeHandler {
     var out: URL!
     var n = 0
     var log: [String] = []
+    var triedAlarm = false
 
     func applicationDidFinishLaunching(_ note: Notification) {
         let a = CommandLine.arguments
@@ -170,6 +171,16 @@ final class Scheme: NSObject, WKURLSchemeHandler {
                 await wait(1.5); continue
             }
             await shot("step", txt + "\n[" + state + "]")
+            // the tour's alarm step: open the editor and close it by tapping outside, as a user would; the first run goes on
+            if txt.contains("من هنا تضبط منبّهاتك") && !triedAlarm {
+                triedAlarm = true
+                log.append("- tapped: " + (await click("^اضبط منبّهاً الآن$")))
+                await wait(1.4)
+                await shot("alarm-editor", await js(onScreen))
+                log.append("- closed by the backdrop: " + (await js("(function(){ var b = document.getElementById('back'); if (!b) return 'no back'; b.click(); return 'back'; })()")))
+                await wait(1.8)
+                continue
+            }
             var r = await click("^(التالي|ابدأ|متابعة|موافق|تم|نعم|حسناً|ابدأ الآن|اسمح بالتنبيهات|استخدم موقعي)$")
             if r.isEmpty { r = await js("(function(){ var b = document.querySelector('.sheet.show button, #coach:not([hidden]) .ch-next'); if (!b) return ''; b.click(); return b.textContent.trim().slice(0, 40); })()") }
             log.append("- tapped: " + r)
@@ -178,6 +189,15 @@ final class Scheme: NSObject, WKURLSchemeHandler {
         }
         await wait(1.0)
         await shot("main", await js("document.body.innerText.slice(0, 300)"))
+        // a prayer's sheet on an iPhone with AlarmKit: «الأذان كمنبّه» shows, «كتم الجوال من الإقامة» doesn't
+        _ = await js("(function(){ var c = document.querySelector('#list .chip'); if (c) c.click(); return 1; })()")
+        await wait(1.4)
+        await shot("prayer-sheet", await js("(function(){ var d = function(id){ var e = document.getElementById(id); return id + ' ' + (e ? getComputedStyle(e).display : '-'); }; return [d('ringBox'), d('segSil'), d('silRow'), document.documentElement.className].join(' | '); })()"))
+        _ = await js("(function(){ var e = document.querySelector('#alSheet'); if (e) e.scrollTop = 900; return 1; })()")
+        await wait(0.6)
+        await shot("prayer-sheet-down")
+        _ = await js("(function(){ var b = document.getElementById('back'); if (b) b.click(); return 1; })()")
+        await wait(1.0)
         // the tour again from the start, as from «شاهد الجولة التعريفية», to see the alarm step over a drawn screen
         _ = await js("(function(){ document.getElementById('setBtn').click(); return 1; })()")
         await wait(1.2)
