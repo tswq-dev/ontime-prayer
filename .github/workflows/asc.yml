@@ -23,4 +23,7 @@ jobs:
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
           SUBMIT: ${{ contains(github.event.head_commit.message, '[submit]') && '1' || '' }}
           STATUS: ${{ contains(github.event.head_commit.message, '[status]') && '1' || '' }}
-        run: python3 tools/asc/publish.py
+          MSG: ${{ github.event.head_commit.message }}
+        run: |
+          export VERSION=$(printf '%s' "$MSG" | grep -oE '\[version [0-9.]+\]' | grep -oE '[0-9.]+' | head -1)
+          python3 tools/asc/publish.py

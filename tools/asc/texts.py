@@ -81,6 +81,19 @@ Yours to shape
 No ads
 The app collects no data and has no ads, tracking or accounts. Location is optional and stays on your phone.''')
 
+# «ما الجديد» for updates (the first version has none), by version
+WHATS_NEW = {
+    '1.0.1': dict(
+        ar='''• افتتاحية جديدة يُكتب فيها اسم التطبيق.
+• الجولة التعريفية أوضح، وتنتهي بأيقونة المنبّه لتضبط منبّهك.
+• أزرار ويدجت «بأزرار» تستجيب فوراً، وتذكيرها للصلاة المعروضة.
+• تحسينات وإصلاحات.''',
+        en='''• A new opening, with the app's name written in.
+• A clearer tour that ends at the alarm icon, to set your alarm.
+• The “With buttons” widget responds at once, and its reminder is for the prayer shown.
+• Improvements and fixes.'''),
+}
+
 REVIEW_NOTES = '''True Fajr (الفجر الصادق) shows the Umm al-Qura prayer times (Saudi Arabia's official calendar), computed on the device. No account, no login, no server: the app makes no network requests.
 
 Background audio: the adhan (call to prayer) the user chose plays in full when its notification is opened, and keeps playing if the screen locks; it stops with the Stop button.

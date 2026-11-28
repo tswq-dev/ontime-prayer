@@ -9,7 +9,7 @@ import glob, hashlib, json, os, sys, time, textwrap, re, urllib.request, urllib.
 import jwt
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from texts import AR, EN, REVIEW_NOTES
+from texts import AR, EN, REVIEW_NOTES, WHATS_NEW
 
 APP = os.environ.get('ASC_APP_ID', '6837875909')
 API = 'https://api.appstoreconnect.apple.com'
@@ -67,11 +67,26 @@ def step(name):
 def state(a): return a.get('appVersionState') or a.get('appStoreState') or a.get('state')
 
 # ---------- the version, the app info ----------
+WANT = os.environ.get('VERSION', '').strip()   # an update: "[version 1.0.1]" in the commit message
+
 def version():
     vs = call('GET', f'/v1/apps/{APP}/appStoreVersions?filter[platform]=IOS&limit=20')['data']
     edit = [v for v in vs if state(v['attributes']) in
             ('PREPARE_FOR_SUBMISSION', 'DEVELOPER_REJECTED', 'REJECTED', 'METADATA_REJECTED', 'INVALID_BINARY')]
-    v = (edit or vs)[0]
+    if WANT:
+        cur = next((v for v in vs if v['attributes']['versionString'] == WANT), None)
+        if cur: v = cur
+        elif edit:                                   # the version being prepared, under its new number
+            v = edit[0]
+            call('PATCH', f'/v1/appStoreVersions/{v["id"]}', {'data': {'type': 'appStoreVersions', 'id': v['id'],
+                 'attributes': {'versionString': WANT}}})
+            v['attributes']['versionString'] = WANT
+        else:                                        # a new version (texts and pictures come from the last one)
+            v = call('POST', '/v1/appStoreVersions', {'data': {'type': 'appStoreVersions',
+                 'attributes': {'platform': 'IOS', 'versionString': WANT, 'releaseType': 'AFTER_APPROVAL'},
+                 'relationships': {'app': rel('apps', APP)}}})['data']
+    else:
+        v = (edit or vs)[0]
     print('version', v['attributes']['versionString'], state(v['attributes']), v['id'])
     return v
 
@@ -113,19 +128,21 @@ def info_en(iid, locs):
         attrs['name'] = EN['name'] + ': Prayer Times'          # the short name is taken
         return put_loc('appInfoLocalizations', 'appInfo', iid, locs, 'en-US', attrs)[1] + ' as ' + attrs['name']
 
-def ver_attrs(L):
-    return {'description': L['description'], 'keywords': L['keywords'], 'promotionalText': L['promo'],
-            'supportUrl': SITE, 'marketingUrl': SITE}
+def ver_attrs(L, lang):
+    a = {'description': L['description'], 'keywords': L['keywords'], 'promotionalText': L['promo'],
+         'supportUrl': SITE, 'marketingUrl': SITE}
+    if WANT and WANT in WHATS_NEW: a['whatsNew'] = WHATS_NEW[WANT][lang]   # updates only
+    return a
 
 @step('description, keywords, promotional text, links (Arabic)')
 def ver_ar(vid, locs):
-    r = put_loc('appStoreVersionLocalizations', 'appStoreVersion', vid, locs, 'ar-SA', ver_attrs(AR))
+    r = put_loc('appStoreVersionLocalizations', 'appStoreVersion', vid, locs, 'ar-SA', ver_attrs(AR, 'ar'))
     LOC['ar'] = r[0]
     return r[1]
 
 @step('description, keywords, promotional text, links (English)')
 def ver_en(vid, locs):
-    r = put_loc('appStoreVersionLocalizations', 'appStoreVersion', vid, locs, 'en-US', ver_attrs(EN))
+    r = put_loc('appStoreVersionLocalizations', 'appStoreVersion', vid, locs, 'en-US', ver_attrs(EN, 'en'))
     LOC['en'] = r[0]
     return r[1]
 LOC = {}
