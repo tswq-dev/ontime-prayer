@@ -17,7 +17,7 @@ AR = dict(
 
 الأذان والتنبيهات
 • أكثر من عشرة مؤذنين، ولكل صلاة مؤذنها إن أردت، أو التكبيرات فقط، أو إشعار صامت.
-• تذكير قبل الأذان، وتنبيه الإقامة، وكتم الجوال بعد الإقامة مدةً تختارها.
+• تذكير قبل الأذان، وتنبيه الإقامة.
 • أزرار في الإشعار: «صلّيت» و«ذكّرني بعد» و«ذكّرني قبل خروج الوقت».
 
 منبّهٌ يواكب الفجر
@@ -59,7 +59,7 @@ Catch the time before it ends
 
 Adhan and alerts
 • More than ten muezzins, a different one per prayer if you like, takbir only, or a silent notification.
-• A reminder before the adhan, an iqama alert, and muting the phone after the iqama for as long as you choose.
+• A reminder before the adhan, and an iqama alert.
 • Buttons on the notification: “I prayed”, “Remind me in…” and “Remind me before it ends”.
 
 An alarm that keeps pace with Fajr
