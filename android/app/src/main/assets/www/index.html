@@ -552,7 +552,11 @@ body[data-font="ruqaa"] .as-main .nm{font-size:min(118px,28vw)}
 :root[data-theme="dark"] #tourBody h2.hiname{background-image:linear-gradient(100deg,#b8893a 0%,#f0d796 40%,#d3a75a 70%,#b8893a 100%)}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) #tourBody h2.hiname{background-image:linear-gradient(100deg,#b8893a 0%,#f0d796 40%,#d3a75a 70%,#b8893a 100%)}}
 /* the tour's sheet: its body scrolls, the dots and the button stay in view (1.0.1) */
-#tourSheet{display:flex;flex-direction:column;overflow:hidden}#tourSheet.hi{max-height:88%}#tourBody .tlist.tight li span{text-wrap:balance}#tourSheet.hi h2.hiname{margin-top:10px}#tourSheet #tourBody{flex:1 1 auto;min-height:0;overflow-y:auto}#tourSheet > :not(#tourBody){flex:none}
+#tourSheet{display:flex;flex-direction:column;overflow:hidden}
+/* more below (1.0.1; «tbmore», as «more» is the other sheets' own hint): the last lines fade and «المزيد» shows while something is hidden under them */
+#tourSheet .tmore{display:none;align-self:center;align-items:center;gap:5px;margin:2px auto 0;padding:6px 12px;border:0;background:none;color:var(--acc);font:inherit;font-size:12.5px;font-weight:600;cursor:pointer}
+#tourSheet.tbmore .tmore{display:flex}#tourSheet .tmore svg{width:14px;height:14px;animation:tmb 1.6s ease-in-out infinite}@keyframes tmb{50%{transform:translateY(3px)}}
+#tourSheet.tbbody #tourBody,#tourBody .tbfade{-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 40px),transparent);mask-image:linear-gradient(to bottom,#000 calc(100% - 40px),transparent)}#tourSheet.hi{max-height:88%}#tourBody .tlist.tight li span{text-wrap:balance}#tourSheet.hi h2.hiname{margin-top:10px}#tourSheet #tourBody{flex:1 1 auto;min-height:0;overflow-y:auto}#tourSheet > :not(#tourBody){flex:none}
 #tourBody .tlist li b{display:block;font-weight:600}
 .tdots{display:flex;justify-content:center;gap:6px;margin:14px 0 12px}
 .tdots i{width:7px;height:7px;border-radius:4px;background:var(--line);transition:width .2s}
@@ -828,6 +832,7 @@ html.ios #fsOpt{display:none}
   <div class="sheet tall" id="tourSheet" role="dialog" aria-modal="true" aria-labelledby="tourT">
     <div class="grab"></div>
     <div id="tourBody"></div>
+    <button class="tmore" id="tourMore" type="button"></button>
     <div class="tdots" id="tourDots"></div>
     <button class="locbtn solid" id="tourNext"></button>
     <button class="flink" id="tourSkip"></button>
@@ -1153,7 +1158,7 @@ Object.assign(EN, {"تأكيد الاستيقاظ": "Wake-up check", "منبّه
 Object.assign(EN, {"التذكيرات اختيارية، وتفعّلها لكل صلاة من إعداداتها: قبل الأذان، وقبل خروج الوقت، والإقامة، وكتم الجوال. اختر هنا صوتها إن فعّلتها. والعبارة الصوتية مثل «اقترب موعد أذان العصر».": "Reminders are optional; you turn them on in each prayer's settings: before the adhan, before the time ends, the iqama and muting the phone. Pick their sound here, for when you do. The spoken phrase is like “The Asr adhan is near”."});
 Object.assign(EN, {"صوت الجوال": "Phone sound", "صوت الآيفون": "iPhone sound", "أصوات المنبّه": "Alarm sounds", "هادئة": "Gentle", "قوية": "Strong", "أجراس": "Bells", "شروق": "Sunrise", "نسيم": "Breeze", "تنبيه حاد": "Sharp beeps", "متصاعد": "Rising", "نبض سريع": "Fast pulse", "أعلى صوت": "Loudest", "يرفع صوت المنبّه في الجوال إلى أقصاه حتى توقفه، ثم يعيده كما كان": "Turns the phone's alarm volume all the way up until you stop it, then puts it back", "يقوى الصوت مع السلسلة": "Gets louder through the series", "أول منبّه بصوتك المختار، وما بعده بصوت قوي": "The first with your sound, the rest with a strong one", "استمع": "Listen"});
 Object.assign(EN, {"الأذان كمنبّه": "Adhan as an alarm", "يعمل حتى لو كان الجوال صامتاً، ويظهر بشاشة المنبّه. واضغط «الأذان كاملاً» لسماعه في التطبيق.": "Sounds even on silent and shows as an alarm. Tap “Full adhan” to hear it in the app.", "مطفأ: يأتي الأذان إشعاراً، وإذا كان الجوال صامتاً يأتي دون صوت.": "Off: the adhan comes as a notification, silent when the phone is on silent.", "يعمل حتى لو كان الجوال صامتاً، ويظهر بشاشة المنبّه.": "Sounds even on silent and shows as an alarm.", "الفجر فقط": "Fajr only", "كل الصلوات": "All prayers", "لا": "No"});
-Object.assign(EN, {"تغيير المدينة": "Change city", "الوقت المتبقي، اضغط لتغيير الصيغة": "Time left, tap to change the format", "المزيد في الأسفل": "More below", "استكشف السماء كاملة": "Explore the whole sky", "إغلاق": "Close", "لاحقاً": "Later", "القبلة": "Qibla", "اضغط «إضافة ويدجت». ولتغيير ألوانه وخطه وما يعرضه: الإعدادات ← الويدجت في التطبيق.": "Tap “Add Widget”. To change its colours, font and contents: Settings → Widgets in the app."});
+Object.assign(EN, {"المزيد": "More", "تغيير المدينة": "Change city", "الوقت المتبقي، اضغط لتغيير الصيغة": "Time left, tap to change the format", "المزيد في الأسفل": "More below", "استكشف السماء كاملة": "Explore the whole sky", "إغلاق": "Close", "لاحقاً": "Later", "القبلة": "Qibla", "اضغط «إضافة ويدجت». ولتغيير ألوانه وخطه وما يعرضه: الإعدادات ← الويدجت في التطبيق.": "Tap “Add Widget”. To change its colours, font and contents: Settings → Widgets in the app."});
 Object.assign(EN, {"ويدجت الآيفون": "iPhone widgets", "كيف تضيفها": "How to add them", "ما فيها": "What there is", "عدّ على شاشة القفل": "Lock screen countdown", "اضغط مطوّلاً على مكان فارغ في الشاشة الرئيسية حتى تهتز الأيقونات.": "Touch and hold an empty spot on the Home Screen until the icons jiggle.", "اضغط «تعديل» في الأعلى ثم «إضافة ويدجت».": "Tap “Edit” at the top, then “Add Widget”.", "ابحث عن «الفجر الصادق» واختر الشكل والحجم.": "Search for “True Fajr” and pick the look and size.", "اضغط «إضافة ويدجت»، ثم اضغط عليها مطوّلاً و«تعديل الويدجت» لتختار اللون والخط.": "Tap “Add Widget”, then touch and hold it and choose “Edit Widget” for its colour and font.", "الصلاة القادمة": "Next prayer", "صغير ومتوسط": "Small and medium", "جدول اليوم": "Today's times", "متوسط وكبير، وبأسهم للأيام": "Medium and large, with arrows for the days", "التاريخ واليوم": "Date and day", "صغير ومتوسط، وسطر لشاشة القفل": "Small and medium, and a line for the Lock Screen", "المنبّه القادم": "Next alarm", "صغير، وسطر لشاشة القفل": "Small, and a line for the Lock Screen", "الصلاة القادمة لشاشة القفل": "Next prayer for the Lock Screen", "دائري ومستطيل وسطر": "Circle, rectangle and line", "تبقى بألوانها حتى لو اخترت الأيقونات الملوّنة أو الشفافة. أما شاشة القفل فيلوّنها الآيفون بلون واحد.": "They keep their colours even with tinted or clear icons. On the Lock Screen the iPhone uses one colour.", "على شاشة القفل": "On the Lock Screen", "عدّ الصلاة القادمة على شاشة القفل": "Count down to the next prayer on the Lock Screen", "بألوان التطبيق وفي الجزيرة، يبدأ كلما فتحت التطبيق ويبقى حتى ٨ ساعات": "In the app's colours and in the Dynamic Island; it starts when you open the app and lasts up to 8 hours"});
 Object.assign(EN, {"جارٍ ضبط المنبّه…": "Setting the alarm…", "لم يُضبط، تأكد من السماح بالمنبّهات": "Not set; check that alarms are allowed", "يعمل بعد": "Goes off in", "اقفل الجوال لترى شكله على شاشة القفل.": "Lock the phone to see how it looks on the lock screen."});
 Object.assign(EN, {"التكبير، ويتكرر حتى توقفه": "The takbir, repeating until you stop it"});
@@ -1604,7 +1609,7 @@ let tourI = 0, tourSteps = [], tourThen = false, tourKind = '', tourReplay = fal
 const TOUR_IC = '<svg viewBox="96 88 320 330"><path d="M160 392 V262 A156 156 0 0 1 256 112 A156 156 0 0 1 352 262 V392" fill="none" stroke="currentColor" stroke-width="22" stroke-linejoin="round" stroke-linecap="round"/><path d="M206 392 A50 50 0 0 1 306 392 Z" fill="currentColor"/></svg>';
 function startTour(replay){ tourThen = !replay && !!window.Android && !S.onb; tourI = 0; tourKind = 'tour'; tourReplay = !!replay;
   // the alarm icon is the tour's last step (1.0.1), with «اضبط منبّهاً الآن»
-  tourSteps = ['hi', 'c:set', 'c:city', 'c:date', 'c:pray'].concat(S.bg === 'sky' && !altOn() ? ['c:sky'] : [], window.Android && batState() === 'off' ? ['bat'] : [], hasAlarms() ? ['c:alm'] : []);
+  tourSteps = ['hi', 'c:set', 'c:city', 'c:date', 'c:pray'].concat(S.bg === 'sky' && !altOn() ? ['c:sky'] : [], hasAlarms() ? ['c:alm'] : []);   // the battery is asked after the tour, with the notifications (1.0.1)
   S.tourSeen = true; save(); tourDraw(); open('tourSheet'); }
 const COACH = { set: () => $('setBtn'), alm: () => $('almBtn'), city: () => $('cityBtn'), date: () => $('date'), sky: () => $('band'),
   pray: () => { const vis = q => [...document.querySelectorAll(q)].find(e => e.getClientRects().length); return vis('#list .chip.next, .ap-r.next, .as-t.next, .ao-c.next, .ac-c.next') || vis('#list .chip, .ap-r, .as-t, .ao-c, .ac-c'); } };
@@ -1685,7 +1690,7 @@ function tourDraw(){ const st = tourSteps[tourI], b = $('tourBody'); let h = '';
       + QS_OPTS.filter(o => optFits(o[0])).map(o => '<label class="opt"><span>' + tr(o[1]) + '</span><input type="checkbox" data-qk="' + o[0] + '"' + (S[o[0]] ? ' checked' : '') + '><span class="sw"></span></label>').join('') + '</div>'
       + '<div class="grp">' + tr('بعد الأذان') + '</div><div class="seg stack">' + QS_AFTER.map(o => '<button data-qa="' + o[0] + '" aria-pressed="' + (S.after === o[0]) + '">' + tr(o[1]) + '</button>').join('') + '</div>';
   else if (st === 'bat') { const x = batHtml(); h = '<div class="tic">' + ICON.bell + '</div><h2 id="tourT">' + x.t + '</h2><p class="sub">' + x.s + '</p><div class="batbox" style="border:0;background:none;padding:0"><div class="bb">' + x.b + '</div></div>'; }
-  b.innerHTML = h;
+  b.innerHTML = h; b.scrollTop = 0; requestAnimationFrame(tourMoreSync); setTimeout(tourMoreSync, 420);
   $('tourDots').innerHTML = tourSteps.map((x, i) => '<i class="' + (i === tourI ? 'on' : '') + '"></i>').join('');
   const last = tourI === tourSteps.length - 1;
   $('tourNext').textContent = tr(st === 'q0' ? 'الآن' : last ? (tourKind === 'qs' ? 'تم' : 'ابدأ') : 'التالي');
@@ -1711,6 +1716,16 @@ const QS_OPTS = [['iq','عرض وقت الإقامة'],['exTbl','عرض أوقا
 const QS_FONTS = [['kufi','font-family:Reem Kufi'],['ruqaa','font-family:Aref Ruqaa;font-weight:700'],['naskh','font-family:Amiri;font-weight:700']];
 const QS_AFTER = [['since','الوقت المنقضي من الأذان'],['iq','الوقت المتبقي للإقامة'],['next','الانتقال إلى الصلاة القادمة']];
 $('tourNext').onclick = () => tourGo(1);
+// what still hides content: the sheet's body, else a list inside it with its own scroll (the muezzins)
+let tourMoreEl = null;
+function tourMoreSync(){ const b = $('tourBody'), left = e => e.scrollHeight - e.clientHeight - e.scrollTop > 10;
+  const inner = [...b.querySelectorAll('.box')].filter(e => e.scrollHeight > e.clientHeight + 10);
+  inner.forEach(e => { if (!e._tbm) { e._tbm = 1; e.addEventListener('scroll', tourMoreSync, { passive: true }); } e.classList.toggle('tbfade', left(e)); });
+  tourMoreEl = left(b) ? b : inner.find(left) || null;
+  $('tourSheet').classList.toggle('tbmore', !!tourMoreEl); $('tourSheet').classList.toggle('tbbody', tourMoreEl === b); }
+$('tourMore').innerHTML = '<span>' + tr('المزيد') + '</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
+$('tourMore').onclick = () => { const b = tourMoreEl || $('tourBody'); b.scrollBy({ top: Math.max(80, b.clientHeight*0.7), behavior: 'smooth' }); };
+$('tourBody').addEventListener('scroll', tourMoreSync, { passive: true }); window.addEventListener('resize', tourMoreSync);
 $('tourSkip').onclick = tourEnd;
 $('tourBody').addEventListener('change', e => { const i = e.target.closest('[data-qk]'); if (i) { S[i.dataset.qk] = i.checked; save(); dirty = true; syncSet(); render(); qsPulse(i.dataset.qk); return; }
   const r = e.target.closest('[data-qr]'); if (r) { const x = r.dataset.qr; PRAY.forEach(k => { S.al[k][x] = r.checked; }); save(); render();
@@ -2884,17 +2899,20 @@ function askNotify(cb){ window.__onNotify = () => { if (cb) cb(); }; try { Andro
 const OBC = {
   notify: { ic: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></svg>', t: 'هل نرسل إليك الأذان والتنبيهات في وقتها؟', s: 'يحتاج التطبيق إلى السماح بالتنبيهات ليُظهر الأذان والتذكيرات، حتى لو كان الجوال مقفلاً.', yes: 'اسمح بالتنبيهات', no: 'ليس الآن' },
   loc: { ic: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-6.2-6.5-11.2a6.5 6.5 0 0 1 13 0C18.5 14.8 12 21 12 21z"/><circle cx="12" cy="9.8" r="2.3"/></svg>', t: 'هل نحدد مدينتك من موقعك؟', s: 'لتظهر أوقات الصلاة لمدينتك بدقة. يُستخدم موقعك على جوالك فقط، ولا يُرسل إلى أي جهة.', yes: 'استخدم موقعي', no: 'أختار بنفسي' } };
+// Android: work in the background, so the adhan isn't held back by battery saving (from the tour, 1.0.1)
+OBC.bat = { ic: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="16" height="10" rx="2.5"/><path d="M21 10.5v3"/><path d="M11.5 9 9 12.2h3.2L9.8 15.4"/></svg>', t: 'ليصلك الأذان في وقته', s: 'قد توقف بعض الأجهزة التنبيهات لتوفير البطارية، فيتأخر الأذان أو لا يصل. اسمح للتطبيق بالعمل في الخلفية.', yes: 'السماح بالعمل في الخلفية', no: 'ليس الآن' };
 let obQ = [];
 function obShow(st){ const o = OBC[st]; $('obIc').innerHTML = o.ic; $('obT').textContent = tr(o.t); $('obS').textContent = tr(o.s); $('obYes').textContent = tr(o.yes); $('obNo').textContent = tr(o.no); $('obSheet').dataset.step = st; open('obSheet'); }
 function obDone(){ if (!S.onb) { S.onb = true; save(); qsPending = !S.qsSeen; } $('obSheet').classList.remove('show'); if (!document.querySelector('.sheet.show')) closeAll(); }
 function obNext(){ const st = obQ.shift(); if (st) obShow(st); else obDone(); }
-function startOnb(){ obQ = notifOff() ? ['notify', 'loc'] : ['loc']; obNext(); }
+function startOnb(){ obQ = (notifOff() ? ['notify'] : []).concat(window.Android && batState() === 'off' ? ['bat'] : [], ['loc']); obNext(); }
 // asked again when the user turns on an alert while notifications are off
 function needNotify(){ if (!notifOff() || $('obSheet').classList.contains('show')) return; obQ = []; obShow('notify'); }
 const toCity = locate => { obDone(); closeAll(); renderCities(''); open('citySheet'); if (locate) $('locBtn').click(); };
-$('obYes').addEventListener('click', () => { if ($('obSheet').dataset.step === 'notify') { let done = false; const go = () => { if (done) return; done = true; obNext(); };
+$('obYes').addEventListener('click', () => { if ($('obSheet').dataset.step === 'bat') { try { Android.openBattery('ask'); } catch(e) {} setTimeout(obNext, 500); return; }
+  if ($('obSheet').dataset.step === 'notify') { let done = false; const go = () => { if (done) return; done = true; obNext(); };
   if (window.Android && Android.askNotify) askNotify(go); else go(); } else toCity(true); });
-$('obNo').addEventListener('click', () => { if ($('obSheet').dataset.step === 'notify') obNext(); else toCity(false); });
+$('obNo').addEventListener('click', () => { const st = $('obSheet').dataset.step; if (st === 'notify' || st === 'bat') obNext(); else toCity(false); });
 let introOn = false;
 function playIntro(tries){
   const box = $('intro'); if (!box) { afterIntro(); return; }
