@@ -74,7 +74,7 @@ struct ArtView: View {
             // passed its limits, so only the background showed (all green)
             if let rec = shapes(g.size) { ArtVectorView(rec: rec) }
             // the buttons of «بأزرار» and the circles of «صلواتي اليوم» work in the widget (0.33)
-            if e.type == "actions" || e.type == "prayed" { ArtButtons(type: e.type, size: g.size, rtl: ArtStore.month()?.ar ?? true) }
+            if e.type == "actions" || e.type == "prayed" { ArtButtons(type: e.type, size: g.size, rtl: ArtStore.month()?.ar ?? true, duha: ArtStore.style(e.type, e.fam).has("duha")) }
         }
         // «تعديل هذا الويدجت» (0.34): a tap opens the app on this design's editor
         .widgetURL(ArtStore.style(e.type, e.fam).tap == "edit" ? URL(string: "ontime://w/" + e.type) : nil)
@@ -90,14 +90,14 @@ struct ArtView: View {
         if e.type == "alarm" { KArt.alarm = ArtStore.alarm(now) }
         if e.type == "prayed" { KArt.marks = PrayMarks.marks(ArtStore.month(), now) }
         return KArt.record(e.type, ArtStore.style(e.type, e.fam), ArtStore.month(), now, size.width, size.height,
-                           btns: e.type == "actions" ? PrayMarks.btns(ArtStore.month(), now) : KArt.Btns())
+                           btns: e.type == "actions" ? PrayMarks.btns(ArtStore.month(), now, duha: ArtStore.style(e.type, e.fam).has("duha")) : KArt.Btns())
     }
 }
 
 /// Where the art draws the buttons, as buttons: the three of «بأزرار» in its bottom part, and the five circles of «صلواتي اليوم»
 /// (in a row when wide, round a ring when square). Laid out as the art lays them out (KArt.actions, KArt.prayed).
 struct ArtButtons: View {
-    let type: String, size: CGSize, rtl: Bool
+    let type: String, size: CGSize, rtl: Bool, duha: Bool
     private func hit(_ which: String, _ r: CGRect) -> some View {
         Group {
             // every button in the widget itself, at once (1.0.1): through the app («كتم», «ذكّرني») it took seconds; the
@@ -116,7 +116,7 @@ struct ArtButtons: View {
             return ["pray", "mute", "remind"].enumerated().map { (i: Int, k: String) -> (String, CGRect) in
                 let col: CGFloat = CGFloat(rtl ? i : 2 - i)
                 let l: CGFloat = w - pad - (col + 1) * bw - col * gap
-                return (k, CGRect(x: l, y: top, width: bw, height: bh))
+                return (k + (duha ? ".d" : ""), CGRect(x: l, y: top, width: bw, height: bh))
             }
         }
         if w / h > 1.8 {
@@ -170,7 +170,7 @@ struct ArtRamadan: Widget { var body: some WidgetConfiguration { artConfig("rama
 struct ArtWhite: Widget { var body: some WidgetConfiguration { artConfig("white", "الأيام البيض", "الشهر الهجري والأيام البيض والاثنين والخميس.") } }
 struct ArtDate: Widget { var body: some WidgetConfiguration { artConfig("date", "التاريخ واليوم", "اليوم والتاريخ الهجري والميلادي بخط الاسم.") } }
 struct ArtAlarm: Widget { var body: some WidgetConfiguration { artConfig("alarm", "المنبّه القادم", "وقت منبّهك القادم واسمه.") } }
-struct ArtActions: Widget { var body: some WidgetConfiguration { artConfig("actions", "بأزرار", "الصلاة القادمة وثلاثة أزرار: صلّيت، كتم الأذان القادم، ذكّرني قبل خروج الوقت.") } }
+struct ArtActions: Widget { var body: some WidgetConfiguration { artConfig("actions", "بأزرار", "الصلاة الحالية حتى يخرج وقتها، وثلاثة أزرار: صلّيت، كتم الأذان القادم، ذكّرني قبل خروج الوقت.") } }
 struct ArtPrayed: Widget { var body: some WidgetConfiguration { artConfig("prayed", "صلواتي اليوم", "دائرة لكل صلاة، اضغطها إذا صلّيت، وأيامك المتتالية.") } }
 struct ArtColumn: Widget { var body: some WidgetConfiguration { artConfig("column", "العمود", "الصلوات الخمس في عمود، والقادمة بخط كبير.") } }
 

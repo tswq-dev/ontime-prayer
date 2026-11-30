@@ -286,7 +286,9 @@ enum KArt {
 
     // ---------- entry ----------
     /// The states of the buttons widget: done (✓) or not, and whether there is anything to do.
-    struct Btns { var prayed = false, muted = false, reminded = false, canPray = true, canRemind = true, remAt = 0 }
+    struct Btns { var prayed = false, muted = false, reminded = false, canPray = true, canRemind = true, remAt = 0
+        /// 1.0.1: the prayer shown (KData.act) and the next adhan, each named small under its button
+        var act: KData.Act? = nil, muteK = "" }
 
     static func render(_ type: String, _ style: KStyle, _ d: KData?, _ now: Int, _ wPx: Int, _ hPx: Int, _ dpPx: CGFloat, _ fonts: KFonts = .shared, btns: Btns = Btns()) -> CGImage? {
         guard let cv = ACanvas(wPx, hPx) else { return nil }
@@ -803,9 +805,11 @@ enum KArt {
         let ns = topH * 0.5
         let np = ap(tp(x, x.nameTf, 1, x.st.fg)) { $0.textSize = ns }, tm = ap(tp(x, x.plex, 1, x.st.fg)) { $0.textSize = ns * 0.6 }
         let cp = ap(tp(x, x.plexB, 1, x.st.light ? c("#0B4D3B") : x.st.acc)) { $0.textSize = ns * 0.4 }
-        let cnt = x.style.has("count") ? x.d.inTxt(nx, x.now) : "", tms = x.style.has("time") ? x.d.clock(nx.at) : ""
+        // the prayer whose time we are in until it ends, or the one after it once prayed (1.0.1); without it, as before
+        let sk = b.act?.k ?? nx.k, sat = b.act?.at ?? nx.at
+        let cnt = x.style.has("count") ? (b.act.map { x.d.actCount($0, x.now) } ?? x.d.inTxt(nx, x.now)) : "", tms = x.style.has("time") ? x.d.clock(sat) : ""
         let side = (cnt.isEmpty ? 0 : cp.measureText(cnt) + x.dp(12)) + (tms.isEmpty ? 0 : tm.measureText(tms) + x.dp(10))
-        var name = x.d.name(nx.k); fit(np, name, w - 2 * pad - side)
+        var name = x.d.name(sk); fit(np, name, w - 2 * pad - side)
         if x.style.kash { name = stretch(np, name, (w - 2 * pad - side) * 0.97, x.style.kl) }
         let yy = pad * 0.6 + topH / 2 + np.textSize * 0.3
         text(cv, x, name, startX(x, pad), yy, np)
@@ -816,15 +820,18 @@ enum KArt {
             b.muted ? "✓ " + (x.d.ar ? "الأذان مكتوم" : "Muted") : (x.d.ar ? "كتم الأذان القادم" : "Mute next adhan"),
             b.reminded ? "✓ " + (x.d.ar ? "سنذكّرك" : "Reminder") + (b.remAt > 0 ? " " + x.d.clock(b.remAt) + (x.d.ampm(b.remAt).isEmpty ? "" : " " + x.d.ampm(b.remAt)) : "") : (x.d.ar ? "ذكّرني قبل خروج الوقت" : "Remind before it ends")]
         let on = [b.canPray || b.prayed, true, b.canRemind || b.reminded]
+        // under each label, small: the prayer it is for (1.0.1)
+        let subs = b.act == nil ? ["", "", ""] : [x.d.name(b.act!.markK), b.muteK.isEmpty ? "" : x.d.name(b.muteK), x.d.name(sk)]
         let top = h * BTN_TOP, bh = h - top - pad, gap = x.dp(8), bw = (w - 2 * pad - 2 * gap) / 3
         for i in 0...2 {
+            let hasSub = !subs[i].isEmpty
             let col = x.rtl ? i : 2 - i, l = w - pad - CGFloat(col + 1) * bw - CGFloat(col) * gap
             let rect = RectF(l, top, l + bw, top + bh)
             let sc = cv.saveLayerAlpha(rect.left - 2, rect.top - 2, rect.right + 2, rect.bottom + 2, on[i] ? 255 : 100)
             cv.drawRoundRect(rect, x.dp(16), x.dp(16), paint(x.st.light ? a(0.07, c("#0B4D3B")) : a(0.1, AColor.WHITE)))
             cv.drawRoundRect(rect, x.dp(16), x.dp(16), ap(paint(x.st.line)) { $0.style = .STROKE; $0.strokeWidth = x.dp(1) })
             let ic = ap(paint(x.st.fg)) { $0.style = .STROKE; $0.strokeWidth = x.dp(1.8); $0.strokeCap = .ROUND; $0.strokeJoin = .ROUND }
-            let icx = l + bw / 2, icy = top + bh * 0.36, s = x.dp(8)
+            let icx = l + bw / 2, icy = top + bh * (hasSub ? 0.27 : 0.36), s = x.dp(hasSub ? 7 : 8)
             switch i {
             case 0: let p = APath(); p.moveTo(icx - s, icy); p.lineTo(icx - s * 0.25, icy + s * 0.7); p.lineTo(icx + s, icy - s * 0.6); cv.drawPath(p, ic)
             case 1: cv.drawArc(RectF(icx - s * 0.75, icy - s, icx + s * 0.75, icy + s * 0.5), 180, 180, false, ic); cv.drawLine(icx - s * 0.75, icy - s * 0.25, icx - s * 0.75, icy + s * 0.55, ic)
@@ -832,7 +839,8 @@ enum KArt {
             default: cv.drawCircle(icx, icy + s * 0.1, s * 0.8, ic); cv.drawLine(icx, icy - s * 0.3, icx, icy + s * 0.15, ic); cv.drawLine(icx, icy + s * 0.15, icx + s * 0.35, icy + s * 0.35, ic)
             }
             let lp = tp(x, x.plexB, 11.5, x.st.fg, false); fit(lp, labels[i], bw - x.dp(6))
-            center(cv, labels[i], icx, top + bh * 0.8, lp)
+            center(cv, labels[i], icx, top + bh * (hasSub ? 0.63 : 0.8), lp)
+            if hasSub { let sp = tp(x, x.plex, 9.5, x.st.sub, false); fit(sp, subs[i], bw - x.dp(8)); center(cv, subs[i], icx, top + bh * 0.87, sp) }
             cv.restoreToCount(sc)
         }
     }

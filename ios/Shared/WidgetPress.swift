@@ -8,6 +8,8 @@ import UserNotifications
 enum PrayMarks {
     static let file = "marks.json"
     static let PRAY = ["fajr", "dhuhr", "asr", "maghrib", "isha"]
+    /// Duha has its own bit after the five (1.0.1, «بأزرار» with Duha); the days in a row count the five only.
+    static let MARKS = PRAY + ["duha"]
 
     private static func load() -> [String: Any] {
         SharedStore.read(file: file).flatMap { (try? JSONSerialization.jsonObject(with: $0)) as? [String: Any] } ?? [:]
@@ -20,7 +22,7 @@ enum PrayMarks {
     /// "fajr:2026-11-26" → the day and its bit.
     static func bit(_ pk: String) -> (date: String, b: Int)? {
         let p = pk.split(separator: ":", maxSplits: 1).map(String.init)
-        guard p.count == 2, let i = PRAY.firstIndex(of: p[0]) else { return nil }
+        guard p.count == 2, let i = MARKS.firstIndex(of: p[0]) else { return nil }
         return (p[1], 1 << i)
     }
     static func pk(_ k: String, _ at: Int) -> String { k + ":" + KData.dateKey(at) }
@@ -47,8 +49,8 @@ enum PrayMarks {
     static func streak(_ dayMs: Int) -> Int {
         let ds = days(), c = KData.cal()
         var t = KData.date(dayMs), n = 0
-        if ds[KData.dateKey(dayMs)] != 31 { t = c.date(byAdding: .day, value: -1, to: t) ?? t }
-        while n < 400, ds[KData.dateKey(Int(t.timeIntervalSince1970 * 1000))] == 31 {
+        if (ds[KData.dateKey(dayMs)] ?? 0) & 31 != 31 { t = c.date(byAdding: .day, value: -1, to: t) ?? t }
+        while n < 400, (ds[KData.dateKey(Int(t.timeIntervalSince1970 * 1000))] ?? 0) & 31 == 31 {
             n += 1; t = c.date(byAdding: .day, value: -1, to: t) ?? t
         }
         return n
@@ -84,16 +86,13 @@ enum PrayMarks {
         set { if extNotes != newValue { var o = load(); o["ext"] = newValue; save(o) } }
     }
 
-    /// The prayer whose time we are in (the five only), for «صلّيت».
-    static func current(_ d: KData, _ now: Int) -> String? {
-        guard let cur = d.current(now), PRAY.contains(cur.k) else { return nil }
-        return pk(cur.k, cur.start)
-    }
-    /// «ذكّرني قبل خروج الوقت»: the prayer whose time we are in, else the next one, the prayer the widget shows (not Duha,
-    /// 1.0.1), while it has an end ahead; as the reminder the notifications set (the page's fields).
-    static func remindTarget(_ d: KData, _ now: Int) -> [String: Any]? {
-        let k: String, start: Int
-        if let cur = d.current(now), PRAY.contains(cur.k) { k = cur.k; start = cur.start } else if let nx = d.next(now) { k = nx.k; start = nx.at } else { return nil }
+    /// What «بأزرار» shows (1.0.1): the prayer whose time we are in until it ends, or the one after it once marked.
+    static func act(_ d: KData, _ now: Int, _ duha: Bool) -> KData.Act? { d.act(now, duha: duha, has: { has($0) }) }
+    /// «ذكّرني قبل خروج الوقت»: the prayer the widget shows (Duha too when it shows it), while it has an end ahead; as the
+    /// reminder the notifications set (the page's fields).
+    static func remindTarget(_ d: KData, _ now: Int, _ duha: Bool = false) -> [String: Any]? {
+        guard let a = act(d, now, duha) else { return nil }
+        let k = a.k, start = a.at
         guard let ex = d.day(start)?.optJSONObject("ex")?.optJSONArray(k) as? [[String: Any]],
               ex.contains(where: { (($0["at"] as? NSNumber)?.intValue ?? 0) > now }) else { return nil }
         return ["pk": pk(k, start), "key": k, "title": d.name(k), "ex": ex, "lang": d.ar ? "ar" : "en", "dg": d.arabDigits ? 1 : 0,
@@ -101,12 +100,11 @@ enum PrayMarks {
     }
 
     /// What the buttons widget shows now.
-    static func btns(_ d: KData?, _ now: Int) -> KArt.Btns {
-        guard let d else { return KArt.Btns() }
-        let pk = current(d, now), rt = remindTarget(d, now)
-        let rp = rt?["pk"] as? String ?? ""
-        return KArt.Btns(prayed: pk.map(has) ?? false, muted: d.next(now).map { mute == $0.at } ?? false,
-                         reminded: rt != nil && (rem[rp] ?? 0) > now, canPray: pk != nil, canRemind: rt != nil, remAt: rem[rp] ?? 0)
+    static func btns(_ d: KData?, _ now: Int, duha: Bool = false) -> KArt.Btns {
+        guard let d, let a = act(d, now, duha) else { return KArt.Btns() }
+        let rt = remindTarget(d, now, duha), rp = rt?["pk"] as? String ?? "", nx = d.next(now)
+        return KArt.Btns(prayed: a.prayed, muted: nx.map { mute == $0.at } ?? false, reminded: rt != nil && (rem[rp] ?? 0) > now,
+                         canPray: a.mark != nil, canRemind: rt != nil, remAt: rem[rp] ?? 0, act: a, muteK: nx?.k ?? "")
     }
     /// What «صلواتي اليوم» shows now.
     static func marks(_ d: KData?, _ now: Int) -> KArt.Marks {
@@ -115,7 +113,7 @@ enum PrayMarks {
     }
 }
 
-/// A button on a widget: "pray", "mute", "remind", or "p0"…"p4" for a circle of «صلواتي اليوم». A Live Activity intent, so the
+/// A button on a widget: "pray", "mute", "remind" (".d" after it when «بأزرار» shows Duha), or "p0"…"p4" for a circle of «صلواتي اليوم». A Live Activity intent, so the
 /// iPhone runs it in the app, where the notifications are (it marks the day itself in either place).
 struct WidgetPressIntent: LiveActivityIntent {
     static var title: LocalizedStringResource = "Widget button"
@@ -161,9 +159,13 @@ enum WidgetPress {
         guard let d = KData.load(SharedStore.read()) else { return }
         PrayMarks.pressAt = now
         var fx: String? = nil
-        switch which {
+        let duha = which.hasSuffix(".d")
+        switch duha ? String(which.dropLast(2)) : which {
         case "pray":
-            if let pk = PrayMarks.current(d, now) { PrayMarks.set(pk, true); fx = "prayed|" + pk; noRem(pk) }
+            // marks the prayer shown and moves on to the next; pressed again, takes the mark off and comes back (1.0.1)
+            if let a = PrayMarks.act(d, now, duha), let pk = a.mark {
+                if a.prayed { PrayMarks.set(pk, false) } else { PrayMarks.set(pk, true); fx = "prayed|" + pk; noRem(pk) }
+            }
         case "p0", "p1", "p2", "p3", "p4":
             // mark that prayer once its time has come, or take the mark off
             if let pd = d.prayerDay(now), let i = Int(which.dropFirst()) {
@@ -181,7 +183,7 @@ enum WidgetPress {
                 if handler == nil { if on { await quiet(nx.at) } else { await loud() } }
             }
         case "remind":
-            if let rt = PrayMarks.remindTarget(d, now), let pk = rt["pk"] as? String {
+            if let rt = PrayMarks.remindTarget(d, now, duha), let pk = rt["pk"] as? String {
                 let c = UNUserNotificationCenter.current()
                 if (PrayMarks.rem[pk] ?? 0) > now {
                     var r = PrayMarks.rem; r[pk] = nil; PrayMarks.rem = r; fx = "unremind|" + pk

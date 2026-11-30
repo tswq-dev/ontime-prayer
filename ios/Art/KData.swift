@@ -107,6 +107,33 @@ final class KData {
         return best
     }
 
+    // ---------- «بأزرار» (1.0.1) ----------
+    /// What the buttons widget is about: the prayer whose time we are in, until it ends; once «صلّيت» marks it, the one after it
+    /// (Duha among them when the widget shows it). [mark] is the prayer «صلّيت» marks or unmarks; nil when no time is in (dimmed).
+    struct Act { let k: String; let at: Int; let win: Win?; let mark: String?; let markK: String; var prayed: Bool { win == nil && mark != nil } }
+    func act(_ now: Int, duha: Bool, has: (String) -> Bool) -> Act? {
+        let pool = duha ? KData.EXK : KData.PRAY
+        var nx: Ev? = nil
+        for o in 0...1 where nx == nil { guard let d = day(now, o) else { continue }; for k in pool { let t = d.optLong(k); if t > now { nx = Ev(k: k, at: t); break } } }
+        if let w = current(now), pool.contains(w.k) {
+            let pk = w.k + ":" + KData.dateKey(w.start)
+            if !has(pk) { return Act(k: w.k, at: w.start, win: w, mark: pk, markK: w.k) }
+            return nx.map { Act(k: $0.k, at: $0.at, win: nil, mark: pk, markK: w.k) }
+        }
+        return nx.map { Act(k: $0.k, at: $0.at, win: nil, mark: nil, markK: $0.k) }
+    }
+    /// Its count: after the adhan as the app's «بعد الأذان» shows it (the time since the adhan, to the iqama, or neither), then to
+    /// the end of its time; before its time, to it.
+    func actCount(_ a: Act, _ now: Int) -> String {
+        guard let w = a.win else { return inTxt(a.at - now) }
+        let iqt = w.start + iqMin(w.k) * 60_000
+        if KData.PRAY.contains(w.k) && o.optInt("iqc", 1) == 1 && !(w.k == "dhuhr" && fri && isFri(w.start)) && now < iqt {
+            return since ? adhanSince(now - w.start) : (ar ? "الإقامة بعد " : "Iqama in ") + dur(iqt - now)
+        }
+        let b = now < w.first ? w.first : w.end
+        return (ar ? "يخرج بعد " : "Ends in ") + dur(b - now)
+    }
+
     // ---------- for the extra widgets ----------
     /// Weekday of a pushed day, 0 = Sunday … 6 = Saturday.
     func wdi(_ d: J) -> Int {
@@ -246,7 +273,7 @@ struct KStyle {
         "moon": (["wd", "next"], ["wd", "next"]),
         "ribbon": (["count", "labels"], ["count", "labels"]),
         "exit": (["time", "bar"], ["time", "bar"]),
-        "actions": (["count", "time"], ["count", "time"]),
+        "actions": (["count", "time", "duha"], ["count", "time"]),
         "line": (["count", "time", "hijri"], ["count", "time"]),
         "prayed": (["streak", "names", "now"], ["streak", "names", "now"]),
         "night": (["mid", "count", "sky"], ["mid", "count", "sky"]),

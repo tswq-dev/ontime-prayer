@@ -40,7 +40,8 @@ enum ArtPreview {
         }
         let now = Int(Date().timeIntervalSince1970 * 1000)
         if t == "prayed" { KArt.marks = PrayMarks.marks(d, now) }
-        guard let img = KArt.render(t, style(t, sj, d?.o.optString("font")), d, now, Int(sz.width * k), Int(sz.height * k), k, btns: PrayMarks.btns(d, now)),
+        let st = style(t, sj, d?.o.optString("font"))
+        guard let img = KArt.render(t, st, d, now, Int(sz.width * k), Int(sz.height * k), k, btns: PrayMarks.btns(d, now, duha: st.has("duha"))),
               let png = UIImage(cgImage: img).pngData() else { return "" }
         return "data:image/png;base64," + png.base64EncodedString()
     }

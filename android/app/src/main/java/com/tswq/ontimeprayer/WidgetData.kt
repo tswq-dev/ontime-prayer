@@ -76,6 +76,33 @@ class WData(val o: JSONObject) {
         return best
     }
 
+    // ---------- «بأزرار» (1.0.1) ----------
+    /** What the buttons widget is about: the prayer whose time we are in, until it ends; once «صلّيت» marks it, the one after it
+     *  (Duha among them when the widget shows it). [mark] is the prayer «صلّيت» marks or unmarks; null when no time is in (dimmed). */
+    data class Act(val k: String, val at: Long, val win: Win?, val mark: String?, val markK: String) { val prayed get() = win == null && mark != null }
+    fun act(now: Long, duha: Boolean, has: (String) -> Boolean): Act? {
+        val pool = if (duha) EXK else PRAY
+        var nx: Ev? = null
+        for (o in 0..1) { if (nx != null) break; val d = day(now, o) ?: continue; for (k in pool) { val t = d.optLong(k); if (t > now) { nx = Ev(k, t); break } } }
+        val w = current(now)?.takeIf { it.k in pool }
+        if (w != null) {
+            val pk = w.k + ":" + dateKey(w.start)
+            if (!has(pk)) return Act(w.k, w.start, w, pk, w.k)
+            return nx?.let { Act(it.k, it.at, null, pk, w.k) }
+        }
+        return nx?.let { Act(it.k, it.at, null, null, it.k) }
+    }
+    /** Its count: after the adhan as the app's «بعد الأذان» shows it (the time since the adhan, to the iqama, or neither), then to
+     *  the end of its time; before its time, to it. */
+    fun actCount(a: Act, now: Long): String {
+        val w = a.win ?: return inTxt(a.at - now)
+        val iqt = w.start + iqMin(w.k) * 60_000L
+        if (w.k in PRAY && o.optInt("iqc", 1) == 1 && !(w.k == "dhuhr" && fri && isFri(w.start)) && now < iqt)
+            return if (since) adhanSince(now - w.start) else (if (ar) "الإقامة بعد " else "Iqama in ") + dur(iqt - now)
+        val b = if (now < w.first) w.first else w.end
+        return (if (ar) "يخرج بعد " else "Ends in ") + dur(b - now)
+    }
+
     // ---------- for the four extra widgets (0.14) ----------
     /** Weekday of a pushed day, 0 = Sunday … 6 = Saturday. */
     fun wdi(d: JSONObject): Int = if (d.has("wdi")) d.optInt("wdi") else runCatching {
@@ -210,7 +237,7 @@ data class WStyle(val bg: String, val font: String, val rows: Set<String>, val t
             "moon" to (listOf("wd", "next") to setOf("wd", "next")),
             "ribbon" to (listOf("count", "labels") to setOf("count", "labels")),
             "exit" to (listOf("time", "bar") to setOf("time", "bar")),
-            "actions" to (listOf("count", "time") to setOf("count", "time")),
+            "actions" to (listOf("count", "time", "duha") to setOf("count", "time")),
             "line" to (listOf("count", "time", "hijri") to setOf("count", "time")),
             "prayed" to (listOf("streak", "names", "now") to setOf("streak", "names", "now")),
             "night" to (listOf("mid", "count", "sky") to setOf("mid", "count", "sky")),

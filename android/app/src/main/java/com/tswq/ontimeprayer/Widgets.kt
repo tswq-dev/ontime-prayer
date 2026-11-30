@@ -136,7 +136,9 @@ object WidgetUpdater {
                 rv = RemoteViews(ctx.packageName, R.layout.widget_actions)
                 // the buttons are drawn right to left in Arabic: b0 is the left third
                 val order = if (d?.ar != false) listOf("remind", "mute", "pray") else listOf("pray", "mute", "remind")
-                listOf(R.id.b0, R.id.b1, R.id.b2).forEachIndexed { i, v -> rv.setOnClickPendingIntent(v, button(ctx, order[i])) }
+                // ".a", or ".d" when it shows Duha (1.0.1): «صلّيت» here marks and unmarks the prayer shown
+                val sfx = if (st.has("duha")) ".d" else ".a"
+                listOf(R.id.b0, R.id.b1, R.id.b2).forEachIndexed { i, v -> rv.setOnClickPendingIntent(v, button(ctx, order[i] + sfx)) }
             } else rv = RemoteViews(ctx.packageName, R.layout.widget_image)
             rv.setImageViewBitmap(R.id.img, bmp)
             rv.setOnClickPendingIntent(R.id.root, if (type == "prayed" && st.tap == "pray" && w.toFloat() / h <= 1.8f) button(ctx, "pray") else tapIntent(ctx, st.tap))
@@ -165,7 +167,7 @@ object WidgetUpdater {
         if (px > 900_000f) s *= sqrt(900_000f / px)
         val fonts = WFonts.get(ctx.assets)
         val wp = (wDp * s).toInt(); val hp = (hDp * s).toInt()
-        return if (type == "actions") WidgetArt.renderActions(st, d, now, wp, hp, s, fonts, btns(ctx, d, now))
+        return if (type == "actions") WidgetArt.renderActions(st, d, now, wp, hp, s, fonts, btns(ctx, d, now, st.has("duha")))
         else WidgetArt.render(type, st, d, now, wp, hp, s, fonts)
     }
 
@@ -188,10 +190,13 @@ object WidgetUpdater {
     // ---------- the buttons widget ----------
     private fun pkOf(k: String, start: Long) = k + ":" + WData.dateKey(start)
 
-    /** "Remind me before it ends": the prayer whose time we are in, else the next one, as the widget shows (not Duha, 1.0.1). */
-    private fun remindTarget(d: WData, now: Long): JSONObject? {
-        val cur = d.current(now)?.takeIf { it.k in WData.PRAY }
-        val (k, start) = if (cur != null) cur.k to cur.start else (d.next(now) ?: return null).let { it.k to it.at }
+    /** What «بأزرار» shows (1.0.1): the prayer whose time we are in until it ends, or the one after it once marked. */
+    private fun act(ctx: Context, d: WData, now: Long, duha: Boolean) = d.act(now, duha) { Prayed.has(ctx, it) }
+
+    /** "Remind me before it ends": the prayer the widget shows (Duha too when it shows it), while it has an end ahead. */
+    private fun remindTarget(ctx: Context, d: WData, now: Long, duha: Boolean): JSONObject? {
+        val a = act(ctx, d, now, duha) ?: return null
+        val k = a.k; val start = a.at
         val ex = d.day(start)?.optJSONObject("ex")?.optJSONArray(k) ?: return null
         return JSONObject().put("pk", pkOf(k, start)).put("key", k).put("title", d.name(k)).put("ex", ex)
             .put("lang", if (d.ar) "ar" else "en").put("dg", if (d.arabDigits) 1 else 0).put("f12", if (d.h12) 1 else 0)
@@ -199,16 +204,16 @@ object WidgetUpdater {
             .takeIf { Exits.next(it, now) != null }
     }
 
-    private fun btns(ctx: Context, d: WData?, now: Long): WidgetArt.Btns {
+    private fun btns(ctx: Context, d: WData?, now: Long, duha: Boolean): WidgetArt.Btns {
         if (d == null) return WidgetArt.Btns()
-        val cur = d.current(now)?.takeIf { it.k in WData.PRAY }; val pk = cur?.let { pkOf(it.k, it.start) }   // «صلّيت»: the five only (not Duha)
-        val nx = d.next(now); val rt = remindTarget(d, now)
+        val a = act(ctx, d, now, duha) ?: return WidgetArt.Btns()
+        val nx = d.next(now); val rt = remindTarget(ctx, d, now, duha)
         return WidgetArt.Btns(
-            prayed = pk != null && Prayed.has(ctx, pk),
+            prayed = a.prayed,
             muted = nx != null && Scheduler.prefs(ctx).getLong("muteNext", 0) == nx.at,
             reminded = rt != null && Reminders.find(ctx, rt.optString("pk")) != null,
             remAt = rt?.let { Reminders.find(ctx, it.optString("pk"))?.optLong("at") } ?: 0L,
-            canPray = pk != null, canRemind = rt != null)
+            canPray = a.mark != null, canRemind = rt != null, act = a, muteK = nx?.k ?: "")
     }
 
     private fun button(ctx: Context, which: String): PendingIntent = PendingIntent.getBroadcast(ctx, 0,
@@ -218,8 +223,13 @@ object WidgetUpdater {
     fun press(ctx: Context, which: String) {
         val d = WData.load(Scheduler.prefs(ctx)) ?: return
         val now = System.currentTimeMillis()
-        when (which) {
-            "pray" -> d.current(now)?.let { if (it.k in WData.PRAY) Alerts.prayed(ctx, pkOf(it.k, it.start)) }
+        // the buttons of «بأزرار» come as "pray.a" or "pray.d" (Duha shown); «صلواتي اليوم» square sends plain "pray" (1.0.1)
+        val duha = which.endsWith(".d"); val fromActs = which.contains('.')
+        when (which.substringBefore('.')) {
+            "pray" -> if (!fromActs) d.current(now)?.let { if (it.k in WData.PRAY) Alerts.prayed(ctx, pkOf(it.k, it.start)) }
+                // «بأزرار»: marks the prayer shown and moves on to the next; pressed again, takes the mark off and comes back
+                else act(ctx, d, now, duha)?.let { a -> val pk = a.mark ?: return@let
+                    if (a.prayed) { Prayed.remove(ctx, pk); Scheduler.reschedule(ctx) } else Alerts.prayed(ctx, pk) }
             // a circle of «صلواتي اليوم»: mark that prayer (once its time has come), or undo the mark
             "p0", "p1", "p2", "p3", "p4" -> d.prayerDay(now)?.let { pd -> val k = WData.PRAY[which[1] - '0']; val t = pd.optLong(k)
                 if (t in 1..now) { val pk = pkOf(k, t); if (Prayed.has(ctx, pk) || Prayed.mask(ctx, pd.optString("d")) and (1 shl (which[1] - '0')) != 0) Prayed.remove(ctx, pk) else Alerts.prayed(ctx, pk) } }
@@ -227,7 +237,7 @@ object WidgetUpdater {
                 val p = Scheduler.prefs(ctx)
                 if (p.getLong("muteNext", 0) == nx.at) p.edit().remove("muteNext").apply() else p.edit().putLong("muteNext", nx.at).apply()
             }
-            "remind" -> remindTarget(d, now)?.let { ev ->
+            "remind" -> remindTarget(ctx, d, now, duha)?.let { ev ->
                 Alerts.channels(ctx)
                 if (Reminders.find(ctx, ev.optString("pk")) != null) Alerts.unremind(ctx, ev.optString("pk")) else Alerts.remind(ctx, ev)
             }

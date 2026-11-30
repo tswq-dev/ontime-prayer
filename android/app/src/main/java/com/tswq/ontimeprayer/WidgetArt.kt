@@ -297,7 +297,9 @@ object WidgetArt {
         return bmp
     }
     /** The states of the buttons widget: done (✓) or not, and whether there is anything to do. */
-    data class Btns(val prayed: Boolean = false, val muted: Boolean = false, val reminded: Boolean = false, val canPray: Boolean = true, val canRemind: Boolean = true, val remAt: Long = 0L)
+    data class Btns(val prayed: Boolean = false, val muted: Boolean = false, val reminded: Boolean = false, val canPray: Boolean = true, val canRemind: Boolean = true, val remAt: Long = 0L,
+                    /** 1.0.1: the prayer shown (WData.act) and the next adhan, each named small under its button */
+                    val act: WData.Act? = null, val muteK: String = "")
 
     fun renderActions(style: WStyle, d: WData?, now: Long, wPx: Int, hPx: Int, dpPx: Float, fonts: WFonts, b: Btns): Bitmap {
         d?.let { it.cf = style.cf.ifEmpty { it.appCf }; it.dhuhrDay = (it.next(now)?.let { nx -> it.day(nx.at) } ?: it.day(now))?.optLong("dhuhr") ?: now }
@@ -757,9 +759,11 @@ object WidgetArt {
         val ns = topH * .5f
         val np = tp(x, x.nameTf, 1f, x.st.fg).apply { textSize = ns }; val tm = tp(x, x.plex, 1f, x.st.fg).apply { textSize = ns * .6f }
         val cp = tp(x, x.plexB, 1f, if (x.st.light) c("#0B4D3B") else x.st.acc).apply { textSize = ns * .4f }
-        val cnt = if (x.style.has("count")) x.d.inTxt(nx, x.now) else ""; val tms = if (x.style.has("time")) x.d.clock(nx.at) else ""
+        // the prayer whose time we are in until it ends, or the one after it once prayed (1.0.1); without it, as before
+        val sk = b.act?.k ?: nx.k; val sat = b.act?.at ?: nx.at
+        val cnt = if (x.style.has("count")) (b.act?.let { x.d.actCount(it, x.now) } ?: x.d.inTxt(nx, x.now)) else ""; val tms = if (x.style.has("time")) x.d.clock(sat) else ""
         val side = (if (cnt.isEmpty()) 0f else cp.measureText(cnt) + x.dp(12f)) + (if (tms.isEmpty()) 0f else tm.measureText(tms) + x.dp(10f))
-        var name = x.d.name(nx.k); fit(np, name, w - 2 * pad - side)
+        var name = x.d.name(sk); fit(np, name, w - 2 * pad - side)
         if (x.style.kash) name = stretch(np, name, (w - 2 * pad - side) * .97f, x.style.kl)
         val yy = pad * .6f + topH / 2 + np.textSize * .3f
         text(cv, x, name, startX(x, pad), yy, np)
@@ -770,15 +774,18 @@ object WidgetArt {
             if (b.muted) "✓ " + (if (x.d.ar) "الأذان مكتوم" else "Muted") else (if (x.d.ar) "كتم الأذان القادم" else "Mute next adhan"),
             if (b.reminded) "✓ " + (if (x.d.ar) "سنذكّرك" else "Reminder") + (if (b.remAt > 0) " " + x.d.clock(b.remAt) + (x.d.ampm(b.remAt).let { if (it.isEmpty()) "" else " $it" }) else "") else (if (x.d.ar) "ذكّرني قبل خروج الوقت" else "Remind before it ends"))
         val on = listOf(b.canPray || b.prayed, true, b.canRemind || b.reminded)
+        // under each label, small: the prayer it is for (1.0.1)
+        val subs = b.act?.let { listOf(x.d.name(it.markK), if (b.muteK.isEmpty()) "" else x.d.name(b.muteK), x.d.name(sk)) } ?: listOf("", "", "")
         val top = h * BTN_TOP; val bh = h - top - pad; val gap = x.dp(8f); val bw = (w - 2 * pad - 2 * gap) / 3
         for (i in 0..2) {
+            val hasSub = subs[i].isNotEmpty()
             val col = if (x.rtl) i else 2 - i; val l = w - pad - (col + 1) * bw - col * gap
             val rect = RectF(l, top, l + bw, top + bh)
             val sc = cv.saveLayerAlpha(rect.left - 2, rect.top - 2, rect.right + 2, rect.bottom + 2, if (on[i]) 255 else 100)
             cv.drawRoundRect(rect, x.dp(16f), x.dp(16f), paint(if (x.st.light) a(.07f, c("#0B4D3B")) else a(.1f, Color.WHITE)))
             cv.drawRoundRect(rect, x.dp(16f), x.dp(16f), paint(x.st.line).apply { style = Paint.Style.STROKE; strokeWidth = x.dp(1f) })
             val ic = paint(x.st.fg).apply { style = Paint.Style.STROKE; strokeWidth = x.dp(1.8f); strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND }
-            val icx = l + bw / 2; val icy = top + bh * .36f; val s = x.dp(8f)
+            val icx = l + bw / 2; val icy = top + bh * (if (hasSub) .27f else .36f); val s = x.dp(if (hasSub) 7f else 8f)
             when (i) {
                 0 -> { val p = Path(); p.moveTo(icx - s, icy); p.lineTo(icx - s * .25f, icy + s * .7f); p.lineTo(icx + s, icy - s * .6f); cv.drawPath(p, ic) }
                 1 -> { cv.drawArc(RectF(icx - s * .75f, icy - s, icx + s * .75f, icy + s * .5f), 180f, 180f, false, ic); cv.drawLine(icx - s * .75f, icy - s * .25f, icx - s * .75f, icy + s * .55f, ic)
@@ -786,7 +793,8 @@ object WidgetArt {
                 else -> { cv.drawCircle(icx, icy + s * .1f, s * .8f, ic); cv.drawLine(icx, icy - s * .3f, icx, icy + s * .15f, ic); cv.drawLine(icx, icy + s * .15f, icx + s * .35f, icy + s * .35f, ic) }
             }
             val lp = tp(x, x.plexB, 11.5f, x.st.fg, false); fit(lp, labels[i], bw - x.dp(6f))
-            center(cv, labels[i], icx, top + bh * .8f, lp)
+            center(cv, labels[i], icx, top + bh * (if (hasSub) .63f else .8f), lp)
+            if (hasSub) { val sp = tp(x, x.plex, 9.5f, x.st.sub, false); fit(sp, subs[i], bw - x.dp(8f)); center(cv, subs[i], icx, top + bh * .87f, sp) }
             cv.restoreToCount(sc)
         }
     }
