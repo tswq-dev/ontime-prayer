@@ -1641,7 +1641,7 @@ $('chRing').addEventListener('click', () => { if (tourSteps[tourI] === 'c:alm') 
 window.addEventListener('resize', () => { if (!$('coach').hidden) coachShow(tourSteps[tourI].slice(2)); });
 function tourDraw(){ const st = tourSteps[tourI], b = $('tourBody'); let h = '';
   if (st.indexOf('c:') === 0) { $('tourSheet').classList.remove('show'); $('back').classList.remove('show'); hostSheet(false); coachShow(st.slice(2)); return; }
-  coachHide(); $('tourSheet').classList.toggle('hi', st === 'hi'); if (!$('tourSheet').classList.contains('show')) open('tourSheet');
+  coachHide(); $('tourSheet').classList.toggle('hi', st === 'hi'); if (!$('tourSheet').classList.contains('show')) { b.dataset.step = ''; open('tourSheet'); }
   // the welcome (0.35): the name, its line, and what sets it apart, in a few words each
   if (st === 'hi') h = '<h2 id="tourT" class="hiname">' + tr('الفجر الصادق') + '</h2><p class="sub hitag">' + tr('صلاتك على وقتها') + '</p>'
     + '<ul class="tlist tight">' + HI_PTS.filter(p => p[0] !== 'alarm' || hasAlarms()).map(p => '<li>' + HI_IC[p[0]] + '<span><b>' + tr(p[1]) + '</b>' + (p[0] === 'taste' ? hiTaste() : tr(p[2])) + '</span></li>').join('') + '</ul>';
@@ -1690,7 +1690,9 @@ function tourDraw(){ const st = tourSteps[tourI], b = $('tourBody'); let h = '';
       + QS_OPTS.filter(o => optFits(o[0])).map(o => '<label class="opt"><span>' + tr(o[1]) + '</span><input type="checkbox" data-qk="' + o[0] + '"' + (S[o[0]] ? ' checked' : '') + '><span class="sw"></span></label>').join('') + '</div>'
       + '<div class="grp">' + tr('بعد الأذان') + '</div><div class="seg stack">' + QS_AFTER.map(o => '<button data-qa="' + o[0] + '" aria-pressed="' + (S.after === o[0]) + '">' + tr(o[1]) + '</button>').join('') + '</div>';
   else if (st === 'bat') { const x = batHtml(); h = '<div class="tic">' + ICON.bell + '</div><h2 id="tourT">' + x.t + '</h2><p class="sub">' + x.s + '</p><div class="batbox" style="border:0;background:none;padding:0"><div class="bb">' + x.b + '</div></div>'; }
-  b.innerHTML = h; b.scrollTop = 0; requestAnimationFrame(tourMoreSync); setTimeout(tourMoreSync, 420);
+  // back to the top only on a new step: a choice redraws the same step, and it stays where it was (1.0.1)
+  const stepKey = tourKind + ':' + tourI + ':' + st, keep = b.dataset.step === stepKey ? b.scrollTop : 0;
+  b.innerHTML = h; b.dataset.step = stepKey; b.scrollTop = keep; requestAnimationFrame(() => { b.scrollTop = keep; tourMoreSync(); }); setTimeout(tourMoreSync, 420);
   $('tourDots').innerHTML = tourSteps.map((x, i) => '<i class="' + (i === tourI ? 'on' : '') + '"></i>').join('');
   const last = tourI === tourSteps.length - 1;
   $('tourNext').textContent = tr(st === 'q0' ? 'الآن' : last ? (tourKind === 'qs' ? 'تم' : 'ابدأ') : 'التالي');
