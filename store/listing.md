@@ -49,7 +49,7 @@
 
 ### English
 
-**App name** (30): True Fajr: Prayer Times
+**App name** (30): Al-Fajr Al-Sadiq: Prayer Times
 
 **Short description** (80):
 Umm al-Qura times to the minute, a reminder before each time ends, a Fajr alarm.
@@ -77,7 +77,7 @@ with “and muting the phone after the iqama for as long as you choose” (Andro
 النصوص كلها في `tools/asc/texts.py`، ويرفعها `tools/asc/publish.py` مع الصور (`store/ios/iphone69-*.png`، 1290×2796)
 عبر واجهة App Store Connect (`.github/workflows/asc.yml`، بدفع فرع `asc`). أُرسلت النسخة 1.0 (157) للمراجعة في 28 نوفمبر 2026.
 
-- الاسم «الفجر الصادق» والعنوان الفرعي «صلاتك على وقتها»؛ بالإنجليزي True Fajr و«Your prayer, on time».
+- الاسم «الفجر الصادق» والعنوان الفرعي «صلاتك على وقتها»؛ بالإنجليزي Al-Fajr Al-Sadiq (بنفس تهجئة العربي، والشرطات ليطابق البحث «fajr»)، والعنوان الفرعي في App Store «Prayer Times & Fajr Alarm»، والشعار داخل التطبيق «Your prayer, on time».
 - الفئة: أسلوب الحياة، والثانوية: مرجع. التصنيف 4+. الخصوصية: Data Not Collected.
 - مجاني، في 174 دولة (بلا الصين: تشترط ترخيص ICP). للآيفون فقط (لا ماك ولا Vision Pro).
 - حقوق المحتوى: «فيه محتوى لطرف ثالث وعندي حقه» (تسجيلات الأذان والعبارات الصوتية). DSA: «لست تاجراً».

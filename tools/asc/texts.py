@@ -42,11 +42,11 @@ AR = dict(
 قال ابن مسعود رضي الله عنه: سألتُ النبيَّ صلى الله عليه وسلم: أيُّ العملِ أحبُّ إلى الله؟ قال: «الصلاةُ على وقتِها». متفق عليه.''')
 
 EN = dict(
-    name='True Fajr',
-    subtitle='Your prayer, on time',
+    name='Al-Fajr Al-Sadiq',
+    subtitle='Prayer Times & Fajr Alarm',
     promo='Umm al-Qura times to the minute, a reminder before each time ends, an alarm that keeps pace with Fajr, a living sky, and widgets you shape your way. No ads.',
-    keywords='adhan,azan,prayer times,umm al-qura,salah,hijri,muezzin,iqama,ramadan,fajr alarm,widget,muslim',
-    description='''True Fajr shows prayer times from the Umm al-Qura calendar, matching its official site minute for minute, and works them out on your phone with no internet.
+    keywords='true fajr,adhan,azan,athan,umm al-qura,salah,hijri,muezzin,iqama,ramadan,qibla,widget,muslim',
+    description='''Al-Fajr Al-Sadiq shows prayer times from the Umm al-Qura calendar, matching its official site minute for minute, and works them out on your phone with no internet.
 
 True to Umm al-Qura
 • Times for the cities of Saudi Arabia from the Umm al-Qura calendar, or for your own coordinates.
@@ -83,6 +83,13 @@ The app collects no data and has no ads, tracking or accounts. Location is optio
 
 # «ما الجديد» for updates (the first version has none), by version
 WHATS_NEW = {
+    '1.0.2': dict(
+        ar='''• سؤال حفظ المنبّه صار نافذة واضحة في وسط الشاشة: حفظ، أو تجاهل، أو متابعة التعديل.
+• إصلاح خلل كان يُعلِّق الشاشة عند الرجوع من محرر المنبّه دون حفظ.
+• اسم التطبيق بالإنجليزية صار Al-Fajr Al-Sadiq، بنفس لفظه العربي.''',
+        en='''• The save question in the alarm editor is now a clear dialog in the middle of the screen: save, discard, or keep editing.
+• Fixed the screen getting stuck after leaving the alarm editor without saving.
+• The app's English name is now Al-Fajr Al-Sadiq, as it is said in Arabic.'''),
     '1.0.1': dict(
         ar='''• افتتاحية جديدة يُكتب فيها اسم التطبيق.
 • الجولة التعريفية أوضح، وتنتهي بأيقونة المنبّه لتضبط منبّهك.
@@ -96,7 +103,7 @@ WHATS_NEW = {
 
 REVIEW_NOTES = '''The app is in Arabic; to see it in English: Settings (gear icon, top left) → المظهر واللغة → English.
 
-True Fajr (الفجر الصادق) shows the Umm al-Qura prayer times (Saudi Arabia's official calendar), computed on the device. No account, no login, no server: the app makes no network requests.
+Al-Fajr Al-Sadiq (الفجر الصادق) shows the Umm al-Qura prayer times (Saudi Arabia's official calendar), computed on the device. No account, no login, no server: the app makes no network requests.
 
 Background audio: the adhan (call to prayer) the user chose plays in full when its notification is opened, and keeps playing when the user leaves the app; it stops with the Stop button or, by default, when the screen is locked with the side button (a setting).
 
