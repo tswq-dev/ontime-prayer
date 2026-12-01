@@ -746,13 +746,11 @@ html.ios #fsOpt{display:none}
     <div class="grp">في الشاشة</div>
     <div class="box">
       <label class="opt"><span>يوم الجمعة: «الجمعة» بدل «الظهر»</span><input type="checkbox" data-k="fri"><span class="sw"></span></label>
-      <label class="opt"><span>عرض وقت الإقامة</span><input type="checkbox" data-k="iq"><span class="sw"></span></label>
-      <label class="opt"><span>عرض شريط التقدّم بين الصلاتين</span><input type="checkbox" data-k="prog"><span class="sw"></span></label>
       <label class="opt"><span>عرض وقت الشروق في الجدول</span><input type="checkbox" data-k="sunrise"><span class="sw"></span></label>
       <label class="opt"><span>عرض وقت الضحى في الجدول</span><input type="checkbox" data-k="duha"><span class="sw"></span></label>
-      <label class="opt"><span>عرض أوقات الخروج في الجدول</span><input type="checkbox" data-k="exTbl"><span class="sw"></span></label>
-      <label class="opt"><span>عرض متى يخرج وقت الصلاة الحالية</span><input type="checkbox" data-k="exitLine"><span class="sw"></span></label>
     </div>
+    <div class="grp">وقت خروج الصلاة</div>
+    <div class="seg" id="segExAt"></div>
     </div>
     <div class="spage" data-p="adh" hidden>
     <div class="grp">صوت التذكيرات</div>
@@ -1208,6 +1206,7 @@ Object.assign(EN, {"شاشة التطبيق": "App screen", "الويدجت": "W
 Object.assign(EN, {"التاريخ واليوم": "Day and date", "المنبّه القادم": "Next alarm", "التاريخ الميلادي": "Gregorian date", "يعرض منبّهك القادم بألوان شاشة المنبّه، كما في أندرويد، وليس له خيارات.": "Shows your next alarm in the alarm screen's colours, as on Android; it has no options.", "على شاشة القفل": "On the lock screen", "الحلقة": "Ring", "دائرة تمتلئ حتى الصلاة القادمة": "A circle that fills up to the next prayer", "دائري ومستطيل وسطر": "Circular, rectangular and a line", "مستطيل وسطر": "Rectangular and a line", "للإضافة: اضغط مطوّلاً على شاشة القفل، ثم «تخصيص» ← «شاشة القفل»، واضغط مكان الويدجت تحت الساعة أو السطر فوقها، وابحث عن «الفجر الصادق». ويلوّنها الآيفون بلون واحد.": "To add one: press and hold the lock screen, tap Customise → Lock Screen, tap the widget area under the clock or the line above it, and find “الفجر الصادق”. The iPhone tints them in one colour.", "سبعة عشر تصميماً": "Seventeen designs", "البانوراما والنافذة والحلقة والجدول والعمود والتاريخ واليوم والمنبّه القادم وغيرها": "Panorama, window, ring, table, column, day and date, next alarm and more", "الحلقة، والصلاة القادمة، والتاريخ واليوم، والمنبّه القادم": "Ring, next prayer, day and date, next alarm"});
 Object.assign(EN, {"اسم الصلاة القادمة بخط التطبيق، مستطيل": "The next prayer's name in the app's font, rectangular", "الصلوات الخمس": "The five prayers", "أوقات اليوم في سطر والقادمة أوضح، مستطيل": "Today's times in one line, the next one bolder, rectangular", "شريط اليوم": "Day ribbon", "الصلوات على شريط يومك وأين أنت الآن، مستطيل": "The prayers on a strip of your day and where you are now, rectangular", "قمر الليلة": "Tonight's moon", "القمر كما هو الليلة واليوم الهجري، دائري": "The moon as it is tonight and the Hijri day, circular", "الليل يمتلئ حتى الفجر ومتى يبدأ ثلثه الأخير، دائري": "The night filling up to Fajr and when its last third begins, circular", "مع المدينة، مستطيل وسطر": "With the city, rectangular and a line", "بألوانها في الشاشة الرئيسية، وإذا اخترت الأيقونات الملوّنة أو الشفافة لوّنها الآيفون معها. وفي «بأزرار» و«صلواتي اليوم» تعمل الأزرار من الويدجت نفسها. أما شاشة القفل فيلوّنها الآيفون بلون واحد.": "In their colours on the Home Screen; with tinted or clear icons the iPhone tints them too. In “With buttons” and “My prayers today” the buttons work right in the widget. On the Lock Screen the iPhone uses one colour.", "تسعة عشر تصميماً": "Nineteen designs", "البانوراما والنافذة والحلقة والجدول والعمود وبأزرار وصلواتي اليوم والتاريخ واليوم والمنبّه القادم وغيرها": "Panorama, window, ring, table, column, with buttons, my prayers today, day and date, next alarm and more", "تسع: الحلقة والصلاة القادمة والخط والصلوات الخمس وشريط اليوم وقمر الليلة والثلث الأخير والتاريخ واليوم والمنبّه القادم": "Nine: ring, next prayer, calligraphy, the five prayers, day ribbon, tonight's moon, last third, day and date, next alarm"});
 Object.assign(EN, {"تطويل اسم اليوم": "Stretch the day's name"});
+Object.assign(EN, {"وقت خروج الصلاة": "When the prayer time ends", "في الجدول": "In the table", "تحت الصلاة الحالية": "Under the current prayer"});
 Object.assign(EN, {"اختر ما تعرضه الشاشة الرئيسية، وترى التغيير في الجزء المضيء.": "Choose what the main screen shows; you see the change in the lit part.", "ماذا يعرض العدّاد بعد دخول الوقت؟ وترى التغيير فيه مباشرة.": "What the countdown shows once the time comes in; you see it change right away."});
 Object.assign(EN, {"لم تحفظ المنبّه الجديد بعد.": "You haven't saved the new alarm yet.", "عدّلت المنبّه ولم تحفظ التعديلات.": "You changed this alarm and haven't saved it.", "متابعة التعديل": "Keep editing"});
 Object.assign(EN, {"صلاة الضحى": "Duha prayer", "يعرض الصلاة الحالية حتى يخرج وقتها، و«صلّيت» ينقله إلى التالية، وبضغطة أخرى يعود. «ذكّرني» للصلاة المعروضة، و«كتم» للأذان القادم.": "Shows the current prayer until its time ends. «I prayed» moves it to the next, and a second press brings it back. «Remind» is for the prayer shown, «Mute» for the next adhan."});
@@ -1298,6 +1297,12 @@ if (!S.btns16) { if (JSON.stringify(S.btns) === '["exit","pray","later"]') S.btn
 if (S.exRow !== undefined) { S.exTbl = S.exRow !== 'off'; delete S.exRow; }
 if (S.exits !== undefined) { ['fajr','duha','dhuhr','asr','maghrib','isha'].forEach(k => { S.al[k].exOn = !!S.exits && S.al[k].exOn !== false; }); delete S.exits; }
 if (!S.disp5) { Object.assign(S, { iq:false, prog:false, sunrise:false, duha:true, hijri:true, greg:true, disp5:true }); }
+// 1.0.1 (the owner's call): the iqama line and the progress bar left the app, they crowded the live sky; and the exit time shows in
+// one place the user picks: the table, under the current prayer, or nowhere (from the two switches: the table if it was on)
+S.iq = false; S.prog = false;
+if (!S.exAtSet) { S.exAt = S.exTbl ? 'tbl' : S.exitLine ? 'line' : 'none'; S.exAtSet = true; }
+function syncEx(){ if (['tbl','line','none'].indexOf(S.exAt) < 0) S.exAt = 'tbl'; S.exTbl = S.exAt === 'tbl'; S.exitLine = S.exAt === 'line'; }
+syncEx();
 let schedT = 0;
 const save = () => { try { localStorage.setItem('ontime.calm', JSON.stringify(S)); } catch(e) {} clearTimeout(schedT); schedT = setTimeout(pushSchedule, 400); };
 const gpsCity = (lat, lon) => [0, 0, '__gps', lat, lon];
@@ -1718,7 +1723,8 @@ function tourDraw(){ const st = tourSteps[tourI], b = $('tourBody'); let h = '';
   // what the screen shows, then what the countdown does after the adhan: two steps, each whole without scrolling (1.0.1)
   else if (st === 'qshow') h = '<h2 id="tourT">' + tr('ما يظهر في الشاشة') + '</h2><p class="sub">' + tr('اختر ما تعرضه الشاشة الرئيسية، وترى التغيير في الجزء المضيء.') + '</p>'
       + '<div class="box" style="margin-top:8px">'
-      + QS_OPTS.filter(o => optFits(o[0])).map(o => '<label class="opt"><span>' + tr(o[1]) + '</span><input type="checkbox" data-qk="' + o[0] + '"' + (S[o[0]] ? ' checked' : '') + '><span class="sw"></span></label>').join('') + '</div>';
+      + QS_OPTS.filter(o => optFits(o[0])).map(o => '<label class="opt"><span>' + tr(o[1]) + '</span><input type="checkbox" data-qk="' + o[0] + '"' + (S[o[0]] ? ' checked' : '') + '><span class="sw"></span></label>').join('') + '</div>'
+      + '<div class="grp">' + tr('وقت خروج الصلاة') + '</div>' + qsSeg('qx', EX_AT, S.exAt);
   else if (st === 'qafter') h = '<h2 id="tourT">' + tr('بعد الأذان') + '</h2><p class="sub">' + tr('ماذا يعرض العدّاد بعد دخول الوقت؟ وترى التغيير فيه مباشرة.') + '</p>'
       + '<div class="seg stack" style="margin-top:8px">' + QS_AFTER.map(o => '<button data-qa="' + o[0] + '" aria-pressed="' + (S.after === o[0]) + '">' + tr(o[1]) + '</button>').join('') + '</div>';
   else if (st === 'bat') { const x = batHtml(); h = '<div class="tic">' + ICON.bell + '</div><h2 id="tourT">' + x.t + '</h2><p class="sub">' + x.s + '</p><div class="batbox" style="border:0;background:none;padding:0"><div class="bb">' + x.b + '</div></div>'; }
@@ -1738,7 +1744,7 @@ function tourDraw(){ const st = tourSteps[tourI], b = $('tourBody'); let h = '';
 // the part a choice changed glows gold for a moment, so the eye finds it (0.32)
 const QS_WHERE = { alm: '#almBtn', iq: '#iq, .aiq', exTbl: '#list', sunrise: '#list', duha: '#list', exitLine: '#exitL, .ap-x', prog: '#progWrap, .ap-bar', after: '#count, .ap-cr', font: '#name' };
 // the lit part: the table and the lines over it for «ما يظهر», the countdown for «بعد الأذان»; never under the card
-const QS_LIT = { qshow: [QS_WHERE.iq, QS_WHERE.exTbl, QS_WHERE.exitLine, QS_WHERE.prog], qafter: [QS_WHERE.after] };
+const QS_LIT = { qshow: [QS_WHERE.exTbl, QS_WHERE.exitLine], qafter: [QS_WHERE.after] };
 function qsRingSync(){ const st = tourSteps[tourI], ring = $('qsRing'), sh = $('tourSheet');
   if (tourKind !== 'qs' || !sh.classList.contains('show') || !QS_LIT[st]) { ring.hidden = true; return; }
   const ph = $('phone').getBoundingClientRect(), card = sh.getBoundingClientRect(), pad = 6;
@@ -1760,7 +1766,7 @@ const muNeeded = () => PRAY.some(k => ['adhan','takbir'].indexOf(S.al[k].voice) 
 const QS_KINDS = () => [['adhan','أذان كامل'],['takbir','تكبيرات فقط'],['speak','عبارة صوتية']].concat(hasTone() ? [['tone','صوت إشعار الجوال']] : [], [['notify','إشعار بدون صوت'],['vibrate','اهتزاز'],['none','بدون']]);
 const qsSeg = (attr, opts, cur, cls) => '<div class="seg' + (cls ? ' ' + cls : '') + '">' + opts.map(o => '<button data-' + attr + '="' + o[0] + '" aria-pressed="' + (cur === o[0]) + '">' + tr(o[1]) + '</button>').join('') + '</div>';
 const qsSw = (attr, key, label, on) => '<label class="opt"><span>' + tr(label) + '</span><input type="checkbox" data-' + attr + '="' + key + '"' + (on ? ' checked' : '') + '><span class="sw"></span></label>';
-const QS_OPTS = [['iq','عرض وقت الإقامة'],['exTbl','عرض أوقات الخروج في الجدول'],['sunrise','عرض وقت الشروق في الجدول'],['duha','عرض وقت الضحى في الجدول'],['exitLine','عرض متى يخرج وقت الصلاة الحالية'],['prog','عرض شريط التقدّم بين الصلاتين']];
+const QS_OPTS = [['sunrise','عرض وقت الشروق في الجدول'],['duha','عرض وقت الضحى في الجدول']];
 const QS_FONTS = [['kufi','font-family:Reem Kufi'],['ruqaa','font-family:Aref Ruqaa;font-weight:700'],['naskh','font-family:Amiri;font-weight:700']];
 const QS_AFTER = [['since','الوقت المنقضي من الأذان'],['iq','الوقت المتبقي للإقامة'],['next','الانتقال إلى الصلاة القادمة']];
 $('tourNext').onclick = () => tourGo(1);
@@ -1775,6 +1781,8 @@ $('tourMore').innerHTML = '<span>' + tr('المزيد') + '</span><svg viewBox="
 $('tourMore').onclick = () => { const b = tourMoreEl || $('tourBody'); b.scrollBy({ top: Math.max(80, b.clientHeight*0.7), behavior: 'smooth' }); };
 $('tourBody').addEventListener('scroll', tourMoreSync, { passive: true }); window.addEventListener('resize', tourMoreSync);
 $('tourSkip').onclick = tourEnd;
+$('tourBody').addEventListener('click', e => { const qx = e.target.closest('[data-qx]'); if (!qx) return;
+  S.exAt = qx.dataset.qx; syncEx(); save(); dirty = true; syncSet(); render(); tourDraw(); if (S.exAt !== 'none') qsPulse(S.exAt === 'line' ? 'exitLine' : 'exTbl'); });
 $('tourBody').addEventListener('change', e => { const i = e.target.closest('[data-qk]'); if (i) { S[i.dataset.qk] = i.checked; save(); dirty = true; syncSet(); render(); qsPulse(i.dataset.qk); return; }
   const r = e.target.closest('[data-qr]'); if (r) { const x = r.dataset.qr; PRAY.forEach(k => { S.al[k][x] = r.checked; }); save(); render();
     if (x === 'fs' && r.checked) { let st = 'na'; try { st = Android.fsiState(); } catch(z) {} if (st === 'off') { try { Android.askFsi(); } catch(z) {} } } } });
@@ -2217,6 +2225,7 @@ function numBind(el, min, max, get, set, done){
 function seg(id, get, set, opts){ const el = $(id); el.innerHTML = opts.map(o => '<button data-v="' + o[0] + '" aria-pressed="' + (String(get()) === String(o[0])) + '"' + (o[2] ? ' style="' + o[2] + '"' : '') + '>' + (id === 'segNum' ? o[1] : dg(tr(o[1]))) + '</button>').join(''); el.onclick = e => { const b = e.target.closest('button'); if (!b) return; set(b.dataset.v); save(); applyTheme(); syncSet(); syncAl(); render(); }; }
 // a few options show only in some home designs; while another design is chosen they are hidden, so nothing seems broken (0.22.4)
 const OPT_HOMES = { prog: ['mihrab','plain'], exTbl: ['mihrab','orbit','plain'] };
+const EX_AT = [['tbl','في الجدول'],['line','تحت الصلاة الحالية'],['none','بدون']];
 const optFits = k => !OPT_HOMES[k] || OPT_HOMES[k].indexOf(S.home || 'mihrab') >= 0;
 function syncSet(){
   // the widget row says how many designs there are (the pano and its 2×2 window count as one), in the digits the user chose (0.22.8)
@@ -2224,6 +2233,7 @@ function syncSet(){
   seg('segFont', () => S.font, v => S.font = v, [['kufi','العصر','font-family:Reem Kufi'],['ruqaa','العصر','font-family:Aref Ruqaa;font-weight:700'],['naskh','العصر','font-family:Amiri;font-weight:700']]);
   seg('segCount', () => S.count, v => S.count = v, [['hms','٢:٠٤:٣٨'],['hmc','٢:٠٥'],['hm','٢ س ٥ د'],['m','١٢٥ دقيقة'],['text','ساعتين و٥ دقائق'],['off','إخفاء']]);
   seg('segLang', () => S.lang, v => S.lang = v, [['ar','العربية'],['en','English']]);
+  seg('segExAt', () => S.exAt, v => { S.exAt = v; syncEx(); }, EX_AT);
   seg('segAfter', () => S.after, v => { S.after = v; syncAfter(); setTimeout(previewAfter, 0); }, [['since','الوقت المنقضي من الأذان'],['iq','الوقت المتبقي للإقامة'],['next','الانتقال إلى الصلاة القادمة']]);
   seg('segSkyPin', () => !S.skyPin ? 'live' : (S.skyPin.p || 'custom'), v => { if (v === 'live') S.skyPin = null; else if (v !== 'custom') S.skyPin = { k: SKYP[v][0], off: SKYP[v][1], p: v }; dirty = true; },
     [['live','مباشرة'],['fajr','الفجر'],['sunrise','الشروق'],['dhuhr','الظهر'],['asr','العصر'],['maghrib','الغروب'],['night','الليل']].concat(S.skyPin && !S.skyPin.p ? [['custom','المنظر المثبّت']] : []));
