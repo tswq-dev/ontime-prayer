@@ -84,11 +84,15 @@ The app collects no data and has no ads, tracking or accounts. Location is optio
 # «ما الجديد» for updates (the first version has none), by version
 WHATS_NEW = {
     '1.0.2': dict(
-        ar='''• سؤال حفظ المنبّه صار نافذة واضحة في وسط الشاشة: حفظ، أو تجاهل، أو متابعة التعديل.
-• إصلاح خلل كان يُعلِّق الشاشة عند الرجوع من محرر المنبّه دون حفظ.
+        ar='''• وقت خروج الصلاة في المكان الذي تختاره: في الجدول، أو تحت الصلاة الحالية.
+• الشاشة الرئيسية أصفى: أُزيل سطر الإقامة وشريط التقدّم من فوق السماء.
+• الضبط السريع بعد الجولة أوضح، ويُبرز الجزء الذي يتغيّر مع كل اختيار.
+• سؤال حفظ المنبّه صار نافذة واضحة: حفظ، أو تجاهل، أو متابعة التعديل، مع إصلاح خلل كان يعلّق الشاشة.
 • اسم التطبيق بالإنجليزية صار Al-Fajr Al-Sadiq، بنفس لفظه العربي.''',
-        en='''• The save question in the alarm editor is now a clear dialog in the middle of the screen: save, discard, or keep editing.
-• Fixed the screen getting stuck after leaving the alarm editor without saving.
+        en='''• The end of each prayer's time shows where you choose: in the table, or under the current prayer.
+• A clearer main screen: the iqama line and the progress bar no longer sit over the sky.
+• The quick setup after the tour is clearer, and lights up the part each choice changes.
+• Saving an alarm now asks in a clear dialog: save, discard, or keep editing, and a bug that froze the screen is fixed.
 • The app's English name is now Al-Fajr Al-Sadiq, as it is said in Arabic.'''),
     '1.0.1': dict(
         ar='''• افتتاحية جديدة يُكتب فيها اسم التطبيق.
