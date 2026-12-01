@@ -206,6 +206,24 @@ class WidgetShots {
             Item("night", draw("night", nv("night"), arG, tz5, 170, 170, fonts)),
             Item("white", draw("white", nv("white"), arG, tz5, 340, 170, fonts)),
             Item("en table", draw("table", nv("table"), enG, tz5, 340, 170, fonts))))
+        // «بأزرار» (1.0.1): the prayer whose time is in until it ends, «صلّيت» moving on to the next, Duha when shown
+        fun ab(d: WData, now: Long, duha: Boolean, marked: Set<String> = emptySet()): WidgetArt.Btns {
+            val a = d.act(now, duha) { it in marked } ?: return WidgetArt.Btns()
+            return WidgetArt.Btns(prayed = a.prayed, canPray = a.mark != null, act = a, muteK = d.next(now)?.k ?: "")
+        }
+        val asrAt = day.getLong("asr"); val asrPk = setOf("asr:" + WData.dateKey(asrAt)); val st2 = dflt("actions").copy(rows = setOf("count", "time"))
+        val sr = day.getLong("sunrise"); val du = day.getLong("duha")
+        sheet("sheet-28-actions-now", listOf(
+            Item("asr +5m iqama", draw("actions", st2, ar, asrAt + 5 * mn, 340, 170, fonts, b = ab(ar, asrAt + 5 * mn, false))),
+            Item("asr +5m since", draw("actions", st2, arS, asrAt + 5 * mn, 340, 170, fonts, b = ab(arS, asrAt + 5 * mn, false))),
+            Item("asr +40m ends", draw("actions", st2, ar, asrAt + 40 * mn, 340, 170, fonts, b = ab(ar, asrAt + 40 * mn, false))),
+            Item("asr prayed -> maghrib", draw("actions", st2, ar, asrAt + 40 * mn, 340, 170, fonts, b = ab(ar, asrAt + 40 * mn, false, asrPk))),
+            Item("after sunrise, no duha", draw("actions", st2, ar, sr + 5 * mn, 340, 170, fonts, b = ab(ar, sr + 5 * mn, false))),
+            Item("after sunrise, duha", draw("actions", st2.copy(rows = setOf("count", "time", "duha")), ar, sr + 5 * mn, 340, 170, fonts, b = ab(ar, sr + 5 * mn, true))),
+            Item("duha in", draw("actions", st2.copy(rows = setOf("count", "time", "duha")), ar, du + 20 * mn, 340, 170, fonts, b = ab(ar, du + 20 * mn, true))),
+            Item("light asr", draw("actions", st2.copy(bg = "light"), ar, asrAt + 40 * mn, 340, 170, fonts, b = ab(ar, asrAt + 40 * mn, false))),
+            Item("en asr +40m", draw("actions", st2, en, asrAt + 40 * mn, 340, 170, fonts, b = ab(en, asrAt + 40 * mn, false))),
+            Item("4x2 small", draw("actions", st2, ar, asrAt + 40 * mn, 300, 150, fonts, b = ab(ar, asrAt + 40 * mn, false)))))
         sheet("sheet-24-friday-since", listOf(
             Item("table fri -30m", draw("table", dflt("table"), ar, fdh - 30 * mn, 340, 170, fonts)),
             Item("column fri +5m", draw("column", dflt("column"), ar, fdh + 5 * mn, 170, 340, fonts)),
