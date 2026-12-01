@@ -86,11 +86,11 @@ WHATS_NEW = {
     '1.0.1': dict(
         ar='''• افتتاحية جديدة يُكتب فيها اسم التطبيق.
 • الجولة التعريفية أوضح، وتنتهي بأيقونة المنبّه لتضبط منبّهك.
-• أزرار ويدجت «بأزرار» تستجيب فوراً، وتذكيرها للصلاة التي دخل وقتها أو القادمة.
+• ويدجت «بأزرار» يعرض الصلاة الحالية حتى يخرج وقتها، و«صلّيت» ينقله إلى التالية، وأزراره تستجيب فوراً، ويمكن إضافة الضحى إليه.
 • تحسينات وإصلاحات.''',
         en='''• A new opening, with the app's name written in.
 • A clearer tour that ends at the alarm icon, to set your alarm.
-• The “With buttons” widget responds at once, and its reminder is for the prayer whose time it is, or the next one.
+• The “With buttons” widget shows the current prayer until its time ends, “I prayed” moves it to the next, its buttons respond at once, and Duha can be added.
 • Improvements and fixes.'''),
 }
 
