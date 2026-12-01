@@ -2125,6 +2125,9 @@ document.querySelectorAll('.sheet').forEach(sh => { const f = document.createEle
   sh.appendChild(f); sh.addEventListener('scroll', () => sheetFade(sh), { passive: true });
   sh.addEventListener('focusin', () => sheetFade(sh)); sh.addEventListener('focusout', () => setTimeout(() => sheetFade(sh), 50)); });
 window.addEventListener('resize', () => document.querySelectorAll('.sheet.show').forEach(sheetFade));
+// the app's frame never scrolls (overflow hidden): if anything scrolls it (focus, a scroll into view), it goes straight back,
+// or the whole app stays shifted up with no way back (1.0.1)
+$('phone').addEventListener('scroll', () => { const ph = $('phone'); if (ph.scrollTop || ph.scrollLeft) { ph.scrollTop = 0; ph.scrollLeft = 0; } });
 function closeAll(){ $('back').classList.remove('light'); if ($('obSheet').classList.contains('show') && !S.onb) { S.onb = true; save(); }
   // the alarm editor opened from the tour's last step, closed by a drag or a tap outside: on with the tour (1.0.1), else the
   // first run stopped there, without asking for notifications
@@ -2525,7 +2528,8 @@ function amDraw(){ const a = amDraft; if (!a) { amClose(); return; }
   nb('amSnnNum', 1, 20, () => a.snN === undefined ? 3 : a.snN || 3, v => { a.snN = v; });
   nb('amRepNum', 2, 10, () => Math.max(2, a.rep || 2), v => { a.rep = v; });
   nb('amGapNum', 1, 30, () => a.gap || 5, v => { a.gap = v; });
-  if (amAskOn || dup) setTimeout(() => { const f = document.querySelector('.amfoot'); if (f) f.scrollIntoView({ block: 'end' }); }, 30); }
+  // to the question at its foot: the sheet alone scrolls (scrollIntoView also scrolled the whole app, which can't scroll back, 1.0.1)
+  if (amAskOn || dup) setTimeout(() => { const sh = $('amSheet'); sh.scrollTo({ top: sh.scrollHeight, behavior: 'smooth' }); }, 30); }
 $('amBody').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const a = amDraft; if (!a) return; const d = b.dataset;
   if (d.amk) { a.k = d.amk; if (a.end && AL_END.indexOf(a.k) < 0) a.end = false; }
   else if (d.amside) { const m = Math.abs(a.off || 0) || (d.amside === 'e' ? 15 : 5); a.end = d.amside === 'e'; a.off = d.amside === 'z' ? 0 : d.amside === 'a' ? m : -m; amCustom = ''; }
