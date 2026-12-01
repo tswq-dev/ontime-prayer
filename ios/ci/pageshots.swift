@@ -118,6 +118,24 @@ final class Scheme: NSObject, WKURLSchemeHandler {
         log.append("\n### " + file + (say.isEmpty ? "" : "\n```\n" + say + "\n```"))
     }
 
+    /// The alarm editor's «حفظ المنبّه؟» dialog (1.0.1): a new alarm changed, then back; back again keeps editing; dark and English.
+    func alarmAsk() async {
+        let st = "(function(){ var d = document.getElementById('amAsk'); return 'sheets=' + [].map.call(document.querySelectorAll('.sheet.show'), function(s){ return s.id; }).join(',') + ' dialog=' + (!d.hidden && d.classList.contains('on')) + ' phone=' + document.getElementById('phone').scrollTop; })()"
+        for (name, set) in [("light-ar", "{theme:'light',lang:'ar'}"), ("dark-ar", "{theme:'dark',lang:'ar'}"), ("light-en", "{theme:'light',lang:'en'}")] {
+            _ = await js("(localStorage.setItem('ontime.calm', JSON.stringify(Object.assign({ intro: 'off', onb: true, tourSeen: true, guideDone: true }, " + set + "))), location.reload(), 1)")
+            await wait(2.5)
+            _ = await js("document.getElementById('almBtn').click()"); await wait(0.6)
+            _ = await js("document.querySelector('[data-amadd]').click()"); await wait(0.7)
+            _ = await js("document.querySelector('#amBody input[type=checkbox]').click()"); await wait(0.3)
+            _ = await js("window.__closeSheet()"); await wait(0.6)
+            await shot("ask-" + name, await js(st))
+            if name == "light-ar" {
+                _ = await js("window.__closeSheet()"); await wait(0.5); await shot("ask-back-again", await js(st))
+                _ = await js("window.__closeSheet()"); await wait(0.5); _ = await js("document.querySelector('[data-ask=disc]').click()"); await wait(0.6); await shot("ask-discard", await js(st))
+            }
+        }
+    }
+
     static let click = """
     (function(re){ re = new RegExp(re); var els = [].slice.call(document.querySelectorAll('button, [role=button], .opt, .srow, label, a')).filter(function(e){
       return e.offsetParent && e.getBoundingClientRect().height > 0 && re.test((e.textContent || '').trim())
@@ -147,6 +165,7 @@ final class Scheme: NSObject, WKURLSchemeHandler {
     let onScreen = "[].slice.call(document.querySelectorAll('.sheet.show, #coach')).filter(function(e){ return e.offsetParent && getComputedStyle(e).visibility !== 'hidden' && +getComputedStyle(e).opacity > 0.1; }).map(function(e){ return e.innerText; }).join('\\n---\\n').slice(0, 900)"
 
     func run() async {
+        if ProcessInfo.processInfo.environment["PAGE_MODE"] == "alarmask" { await alarmAsk(); return }
         // the opening, frame by frame
         var t = 0.0
         for at in [0.8, 1.6, 2.2, 2.6, 3.0, 3.4, 3.8, 4.4, 5.0, 5.6, 6.2, 7.0] {
