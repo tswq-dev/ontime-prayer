@@ -70,6 +70,10 @@ with “and muting the phone after the iqama for as long as you choose” (Andro
 ### إقرارات الأذونات (Play Console ← محتوى التطبيق)
 - **USE_EXACT_ALARM** و**USE_FULL_SCREEN_INTENT**: التطبيق منبّه فعلاً: منبّهات يضبطها المستخدم (`setAlarmClock`، تظهر في شريط الحالة) بشاشة كاملة فوق القفل، إضافة إلى الأذان في وقته وشاشته.
 - **FOREGROUND_SERVICE_MEDIA_PLAYBACK**: تشغيل الأذان كاملاً بعد بدء التنبيه، ويتوقف بإيقافه أو انتهائه. يُطلب فيديو قصير يوضح ذلك.
+- **ACCESS_FINE_LOCATION** (الموقع الدقيق، قرار صاحب المشروع إبقاؤه: أساس التطبيق الدقة). الميزة: حساب مواقيت الصلاة واتجاه القبلة لموقع المستخدم بإحداثياته، داخل التطبيق فقط وبطلب منه، ولا يغادر الموقع الجهاز. التبرير بالإنجليزي للنموذج:
+  > The app computes prayer times for the user's exact coordinates and promises they match the official Umm al-Qura calendar to the minute. Approximate location is offset by up to about 3 km, which moves the computed times by several seconds and is enough to push a time to the neighbouring minute; it also shifts the Qibla direction shown on the sky. Location is requested only when the user taps "My current location", is read once in the foreground, stays on the device and is never sent anywhere.
+
+  وبالعربي: يحسب التطبيق المواقيت لإحداثيات المستخدم ويَعِد بمطابقتها لتقويم أم القرى بالدقيقة. الموقع التقريبي يُزاح حتى 3 كم تقريباً، فيحرّك المواقيت ثواني تكفي لنقل وقتٍ إلى الدقيقة المجاورة، ويحرّف اتجاه القبلة. يُطلب الموقع فقط حين يضغط المستخدم «موقعي الحالي»، ويُقرأ مرة في الواجهة، ويبقى على الجهاز ولا يُرسل.
 - **REQUEST_IGNORE_BATTERY_OPTIMIZATIONS** (أُضيف في 0.22): زر «السماح بالعمل في الخلفية» يفتح نافذة النظام مباشرة. إذا رفضه Google Play نحذف الإذن ويعود الزر لفتح إعدادات البطارية.
 
 ## App Store
