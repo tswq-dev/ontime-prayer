@@ -48,7 +48,7 @@ jobs:
           keytool -printcert -jarfile "$A" | grep -E 'Owner:|SHA256:' | head -2
           V=$(grep -oP 'versionCode = \K[0-9]+' android/app/build.gradle.kts)
           N=$(grep -oP 'versionName = "\K[^"]+' android/app/build.gradle.kts)
-          cp "$A" "true-fajr-$N.aab"
+          cp "$A" "al-fajr-al-sadiq-$N.aab"
           echo "VC=$V" >> "$GITHUB_ENV"; echo "VN=$N" >> "$GITHUB_ENV"
           rm -f "$RUNNER_TEMP/upload.jks"
       - uses: softprops/action-gh-release@v2
@@ -56,5 +56,5 @@ jobs:
           tag_name: play-${{ env.VC }}
           name: "الفجر الصادق ${{ env.VN }} لـ Google Play (${{ env.VC }})"
           body: "ملف .aab موقّع بمفتاح الرفع، يُرفع في Google Play Console."
-          files: true-fajr-${{ env.VN }}.aab
+          files: al-fajr-al-sadiq-${{ env.VN }}.aab
           prerelease: true
