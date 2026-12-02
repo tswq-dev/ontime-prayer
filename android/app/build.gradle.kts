@@ -11,12 +11,12 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        // the same id as the iPhone app (com.itqan.ontime), set before the first Google Play upload, which fixes it for good (1.0.2);
-        // the Kotlin package (namespace) stays com.tswq.ontimeprayer, which nothing outside sees
-        applicationId = "com.itqan.ontime"
+        // the id the app has in Google Play Console (fixed there for good, 1.0.2); the iPhone app is com.itqan.ontime.
+        // The Kotlin package (namespace) stays com.tswq.ontimeprayer, which nothing outside sees
+        applicationId = "com.itqan.ontimeprayer"
         minSdk = 26
         targetSdk = 36
-        versionCode = 65
+        versionCode = 66
         versionName = "1.0.2"
     }
 
