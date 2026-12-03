@@ -333,7 +333,7 @@ class WidgetShots {
         fun btns(d: WData, now: Long): WidgetArt.Btns { val a = d.act(now, false) { false } ?: return WidgetArt.Btns()
             return WidgetArt.Btns(prayed = a.prayed, canPray = a.mark != null, act = a, muteK = d.next(now)?.k ?: "") }
         for (t in WidgetArt.TYPES) {
-            val (opts, def) = WData.SHOW[t] ?: continue
+            val (opts, def) = WStyle.SHOW[t] ?: continue
             val base = WStyle.defaultFor(t); val now = if (t == "night" || t == "moon") eve else asr
             val andr = WidgetUpdater.defaultDp(t); val (w0, h0) = ios[t]?.first()?.let { dp(it) } ?: andr
             fun one(label: String, rows: Set<String>, w: Int = w0, h: Int = h0, bg: String = base.bg) =
