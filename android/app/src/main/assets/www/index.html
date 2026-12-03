@@ -2418,6 +2418,7 @@ function alTitle(a, noLabel){ if (!noLabel && a.label && a.label.trim()) return 
   if (!m) return isEn() ? (th ? 'Start of the last third' : 'At the ' + nm + ' adhan') : (th ? 'بداية ' + nm : 'عند أذان ' + nm);
   return isEn() ? alMins(m) + (a.off < 0 ? ' before ' : ' after ') + nm : (a.off < 0 ? 'قبل ' : 'بعد ') + (th ? nm : 'أذان ' + nm) + ' بـ' + alMins(m); }
 function alDays(a){ const d = (a.days || []).slice().sort((x, y) => x - y), N = isEn() ? AL_DAYS_EN : AL_DAYS;
+  if (a.once) return tr('مرة واحدة');
   if (!d.length || d.length === 7) return tr('كل يوم'); if (d.join() === '0,1,2,3,4') return tr('من الأحد إلى الخميس'); if (d.join() === '5,6') return tr('الجمعة والسبت');
   if (d.length === 6) { const x = [0,1,2,3,4,5,6].find(i => d.indexOf(i) < 0); return isEn() ? 'Every day but ' + N[x] : 'كل يوم عدا ' + N[x]; }
   return d.map(i => N[i]).join(isEn() ? ', ' : '، '); }
@@ -2433,9 +2434,20 @@ function alAnchor(o, k, end){ const d = dayTimes(Date.now() + o * DAY); if (end)
   if (k === 'third') { const n = dayTimes(Date.now() + (o + 1) * DAY); return d.maghrib && n.fajr > d.maghrib ? d.maghrib + (n.fajr - d.maghrib) * 2 / 3 : 0; } return d[k] || 0; }
 function alNext(a){ const now = Date.now(), set = (a.days && a.days.length) ? a.days : [0,1,2,3,4,5,6];
   for (let o = -1; o <= 8; o++) { const d = dayTimes(now + o * DAY); if (set.indexOf(new Date(d.dhuhr).getUTCDay()) < 0) continue;
+    if (a.once && a.date && iso(ymdOf(now + o * DAY)) !== a.date) continue;
     const t0 = alAnchor(o, a.k, !!a.end); if (!t0) continue; const t = t0 + (a.off || 0) * 60000; if (t > now + 1000) return t; } return 0; }
-const alSame = (x, y) => x.k === y.k && !!x.end === !!y.end && (x.off || 0) === (y.off || 0)
+const alSame = (x, y) => x.k === y.k && !!x.end === !!y.end && (x.off || 0) === (y.off || 0) && !!x.once === !!y.once
   && (x.days || []).slice().sort((p, q) => p - q).join() === (y.days || []).slice().sort((p, q) => p - q).join();
+// «مرة واحدة» (1.0.2): rings once, on the next time its moment comes (today if still ahead, else tomorrow), then turns itself off.
+// It keeps that date (a.date) and its weekday in days; the phone rings only on that date (Alarms.rings / PrayerAlarms.rings).
+function alOnce(a){ const t = alNext(Object.assign({}, a, { once: false, days: [] })); a.once = true; a.date = t ? iso(ymdOf(t)) : '';
+  if (t) a.days = [new Date(t + KSA).getUTCDay()]; }
+// past its ring (and its snoozes, half an hour), a one-time alarm goes off
+function alExpire(){ let ch = false; const today = iso(ymdOf(Date.now()));
+  (S.alarms || []).forEach(a => { if (!a.once || !a.on || !a.date) return;
+    let t = 0; for (let o = -1; o <= 1; o++) if (iso(ymdOf(Date.now() + o * DAY)) === a.date) { const t0 = alAnchor(o, a.k, !!a.end); if (t0) t = t0 + (a.off || 0) * 60000; }
+    if (a.date < today || (t && Date.now() > t + 30 * 60000)) { a.on = false; ch = true; } });
+  return ch; }
 function alPush(){ save(); if (hasAlarms()) { try { Android.alarms(JSON.stringify(S.alarms || [])); } catch(e) {} } almBadge(); }
 const alNextId = () => Math.max(S.alSeq || 0, (S.alarms || []).reduce((m, a) => Math.max(m, a.id || 0), 0)) + 1;   // never reused, so an old sound never comes back
 const alDef = o => Object.assign({ id: alNextId(), on: true, k: 'fajr', off: 0, days: [0,1,2,3,4,5,6], ring: 0, snz: 10, snN: 3, vib: true, rise: true, label: '' }, o || {});
@@ -2449,6 +2461,7 @@ function alSum(){ const L = (S.alarms || []).filter(a => a.on); if (!(S.alarms |
 let almHome = false;
 function almBadge(){ const b = $('almBtn'); if (!b) return; b.hidden = !hasAlarms(); const n = (S.alarms || []).filter(a => a.on).length;
   b.classList.toggle('dim', !n); const i = $('almN'); i.hidden = !n; i.textContent = n ? dg(n) : ''; }
+if (alExpire()) save(); almBadge();
 window.__onIosState = () => { almBadge(); if (setPage.cur === 'alm' && $('setSheet').classList.contains('show')) almDraw(); };
 $('almBtn').addEventListener('click', () => { almHome = true; syncSet(); setPage('alm'); open('setSheet'); });
 // the list; choosing several (a long press or «تحديد») to delete them at once, with «تراجع»
@@ -2457,7 +2470,7 @@ function alGone(n){ return isEn() ? 'Deleted ' + n + (n === 1 ? ' alarm' : ' ala
 function almDelete(ids){ const keep = JSON.parse(JSON.stringify(S.alarms || [])); S.alarms = keep.filter(a => ids.indexOf(a.id) < 0);
   almUndo = { list: keep, n: ids.length }; almSel = null; alPush(); clearTimeout(almUndoT);
   almUndoT = setTimeout(() => { almUndo = null; if (setPage.cur === 'alm') almDraw(); }, 7000); }
-function almDraw(){ const box = $('almBox'); if (!box) return; const L = S.alarms || [], st = alState(), sel = almSel;
+function almDraw(){ const box = $('almBox'); if (!box) return; if (alExpire()) alPush(); const L = S.alarms || [], st = alState(), sel = almSel;
   const ios = window.__host === 'ios'; let fst = 'na'; try { fst = ios ? Android.alarmAuth() : Android.fsiState(); } catch(x) {}
   let h = fst === 'off' && L.some(a => a.on) ? '<div class="almfs">' + tr(ios ? 'المنبّهات غير مسموح بها في إعدادات الآيفون، فلن يعمل أي منبّه.' : 'شاشة المنبّه غير مسموح بها، فلن يظهر شيء والجوال مقفل.') + ' <button class="lnk" data-amfs="1">' + tr('اسمح') + '</button></div>' : '';
   h += L.length ? '' : '<p class="note" style="margin-top:0">' + tr('منبّه مربوط بوقت الصلاة: يتغيّر وقته كل يوم مع المواقيت، ويعمل مثل منبّه الساعة حتى توقفه، حتى لو كان الجوال صامتاً.') + '</p><div class="almsug">' + AL_SUG.map((o, i) => '<button data-amsug="' + i + '">' + dg(tr(o[0])) + '</button>').join('') + '</div>';
@@ -2486,7 +2499,7 @@ $('almBox').addEventListener('click', e => { if (almLong) { almLong = false; ret
   else if (d.amselx) { almSel = null; almDraw(); }
   else if (d.amdelsel) { if (almSel && almSel.size) { almDelete([...almSel]); almDraw(); } }
   else if (d.amundo) { if (almUndo) { S.alarms = almUndo.list; almUndo = null; clearTimeout(almUndoT); alPush(); almDraw(); } } });
-$('almBox').addEventListener('change', e => { const i = e.target.closest('[data-amon]'); if (!i) return; const a = (S.alarms || []).find(x => x.id === +i.dataset.amon); if (a) { a.on = i.checked; alPush(); almDraw(); } });
+$('almBox').addEventListener('change', e => { const i = e.target.closest('[data-amon]'); if (!i) return; const a = (S.alarms || []).find(x => x.id === +i.dataset.amon); if (a) { a.on = i.checked; if (a.on && a.once) alOnce(a); alPush(); almDraw(); } });
 // a long press on an alarm starts choosing, with that one chosen
 $('almBox').addEventListener('pointerdown', e => { almLong = false; const c = e.target.closest('.alm'); if (!c || almSel || e.target.closest('.almsw, .almskip')) return; const x0 = e.clientX, y0 = e.clientY;
   clearTimeout(almPress); almPress = setTimeout(() => { almSel = new Set([+c.dataset.amid]); almLong = true; almDraw(); setTimeout(() => { almLong = false; }, 400); }, 550);
@@ -2513,7 +2526,7 @@ function amAskSync(){ const d = $('amAsk'), on = amAskOn && !!amDraft && $('amSh
 function amBack(){ if (amAskOn) { amAskOn = false; amAskSync(); return; } if (amDirty()) { amAskOn = true; amMsg = 0; amAskSync(); return; } amClose(); }
 $('amAsk').addEventListener('click', e => { const b = e.target.closest('[data-ask]'), k = b ? b.dataset.ask : e.target === $('amAsk') ? 'keep' : ''; if (!k) return;
   amAskOn = false; amAskSync(); if (k === 'save') amSave(); else if (k === 'disc') { amDraft = null; amClose(); } });
-function amSave(){ const a = amDraft; if (!a) return;
+function amSave(){ const a = amDraft; if (!a) return; if (a.once) alOnce(a);
   const dup = (S.alarms || []).find(x => x.id !== a.id && alSame(x, a));
   if (dup) { amMsg = dup.id; amAskOn = false; amDraw(); return; }
   if (amNew) { S.alSeq = Math.max(S.alSeq || 0, a.id); S.alarms = (S.alarms || []).concat([a]); }
@@ -2539,7 +2552,9 @@ function amDraw(){ const a = amDraft; if (!a) { amClose(); return; }
     + (side === 'z' ? '' : '<div style="margin-top:8px">' + sg('amm', MS.map(v => [v, amMin(v)]).concat([['c', custom ? amMin(m) : 'مخصص']]), custom ? 'c' : m) + '</div>'
       + (custom || amCustom === 'off' ? amNumRow('amNum', 'عدد الدقائق', m) : '')));
   h += '<div data-sec="days"></div>' + sec('الأيام', '<div class="amdays">' + [0,1,2,3,4,5,6].map(i => '<button data-amday="' + i + '" aria-pressed="' + ((a.days || []).indexOf(i) >= 0) + '">' + (isEn() ? AL_DAYS_EN[i] : AL_DAYS[i].replace('ال', '')) + '</button>').join('') + '</div>'
-    + '<div class="seg" style="margin-top:8px">' + [['all','كل يوم'],['work','الأحد – الخميس'],['wknd','الجمعة والسبت']].map(o => '<button data-amdays="' + o[0] + '" aria-pressed="' + (alDays(a) === tr(o[0] === 'all' ? 'كل يوم' : o[0] === 'work' ? 'من الأحد إلى الخميس' : 'الجمعة والسبت')) + '">' + tr(o[1]) + '</button>').join('') + '</div>');
+    + '<div class="seg" style="margin-top:8px">' + [['all','كل يوم'],['work','الأحد – الخميس'],['wknd','الجمعة والسبت']].map(o => '<button data-amdays="' + o[0] + '" aria-pressed="' + (alDays(a) === tr(o[0] === 'all' ? 'كل يوم' : o[0] === 'work' ? 'من الأحد إلى الخميس' : 'الجمعة والسبت')) + '">' + tr(o[1]) + '</button>').join('') + '</div>'
+    // one time only, the next time it comes (1.0.2)
+    + '<div class="seg" style="margin-top:8px"><button data-amdays="once" aria-pressed="' + !!a.once + '">' + tr('مرة واحدة') + (a.once && a.date ? ' · ' + alWhen(alNext(a) || Date.now())[1] : '') + '</button></div>');
   const snz = a.snz === undefined ? 10 : a.snz, snN = a.snN === undefined ? 3 : a.snN, SZ = [0, 5, 10, 15], SN = [1, 3, 5, 0], czM = SZ.indexOf(snz) < 0, czN = SN.indexOf(snN) < 0;
   // a line under each says what sets it off again, so the three are told apart (0.30)
   h += sec('الغفوة', '<p class="note amhint">' + tr('يعمل المنبّه مرة أخرى إذا ضغطت «غفوة».') + '</p>' + sg('amsnz', SZ.map(v => [v, v ? amMin(v) : 'بدون']).concat([['c', czM ? amMin(snz) : 'مخصص']]), czM ? 'c' : snz)
@@ -2599,8 +2614,9 @@ $('amBody').addEventListener('click', e => { const b = e.target.closest('button'
   if (d.amk) { a.k = d.amk; if (a.end && AL_END.indexOf(a.k) < 0) a.end = false; }
   else if (d.amside) { const m = Math.abs(a.off || 0) || (d.amside === 'e' ? 15 : 5); a.end = d.amside === 'e'; a.off = d.amside === 'z' ? 0 : d.amside === 'a' ? m : -m; amCustom = ''; }
   else if (d.amm) { if (d.amm === 'c') { amCustom = 'off'; amDraw(); setTimeout(() => { const n = $('amNum'); if (n) { n.focus(); n.select(); } }, 50); return; } amCustom = ''; a.off = (a.off < 0 || a.end ? -1 : 1) * +d.amm; }
-  else if (d.amday) { const i = +d.amday, s = new Set(a.days || []); if (s.has(i)) { if (s.size > 1) s.delete(i); } else s.add(i); a.days = [...s].sort((x, y) => x - y); }
-  else if (d.amdays) a.days = d.amdays === 'all' ? [0,1,2,3,4,5,6] : d.amdays === 'work' ? [0,1,2,3,4] : [5,6];
+  else if (d.amday) { delete a.once; delete a.date; const i = +d.amday, s = new Set(a.days || []); if (s.has(i)) { if (s.size > 1) s.delete(i); } else s.add(i); a.days = [...s].sort((x, y) => x - y); }
+  else if (d.amdays === 'once') alOnce(a);
+  else if (d.amdays) { delete a.once; delete a.date; a.days = d.amdays === 'all' ? [0,1,2,3,4,5,6] : d.amdays === 'work' ? [0,1,2,3,4] : [5,6]; }
   else if (d.amsnz !== undefined) { if (d.amsnz === 'c') { amCustom = 'snz'; amDraw(); setTimeout(() => { const n = $('amSnzNum'); if (n) { n.focus(); n.select(); } }, 50); return; } amCustom = ''; a.snz = +d.amsnz; }
   else if (d.amsnn !== undefined) { if (d.amsnn === 'c') { amCustom = 'snn'; amDraw(); setTimeout(() => { const n = $('amSnnNum'); if (n) { n.focus(); n.select(); } }, 50); return; } amCustom = ''; a.snN = +d.amsnn; }
   else if (d.amsk) { if (d.amsk === 'adhan') { if (!a.snd || a.snd === 'tone' || /^al_/.test(a.snd)) a.snd = MU.some(x => x[0] === S.mu) ? S.mu : 'afasy'; } else if (d.amsk === 'app') { if (!/^al_/.test(a.snd || '')) a.snd = 'al_bells'; } else a.snd = 'tone'; amVoOpen = false; }

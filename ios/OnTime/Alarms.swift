@@ -73,8 +73,11 @@ enum Alarms {
         let set = Set(on.isEmpty ? Array(0...6) : on)
         let off = num(a["off"]) * 60_000, k = a["k"] as? String ?? "fajr", end = (a["end"] as? NSNumber)?.boolValue ?? false
         let n = rep(a), g = gap(a), skip = skipped ? ud.double(forKey: "alSkip_\(id(a))") : 0, cut = ud.double(forKey: "alCut_\(id(a))")
+        // «مرة واحدة» (1.0.2): only on its date, the page turns it off after
+        let date = a["date"] as? String ?? "", once = ((a["once"] as? NSNumber)?.boolValue ?? false) && !date.isEmpty
         var out: [Ring] = []
         for i in 0..<ds.count where set.contains(weekday(ds[i]["d"] as? String ?? "")) {
+            if once && (ds[i]["d"] as? String ?? "") != date { continue }
             let t0 = anchor(ds, i, k, end); if t0 <= 0 { continue }
             let base = t0 + off; if base == skip { continue }
             for j in 0..<n {

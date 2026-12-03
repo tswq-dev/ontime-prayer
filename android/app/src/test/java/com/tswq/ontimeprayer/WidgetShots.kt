@@ -316,4 +316,36 @@ class WidgetShots {
             save(draw(t, st, ar, asr, sz(t).first, sz(t).second, fonts, 2f), File(out, "wp_$t.png"))
         }
     }
+
+    /** For a design review (1.0.2): every design with every choice of what it shows (its default, all, none, each one alone,
+     *  the default with each one added or taken away), at the iPhone's sizes for it and Android's, light too. combo-<type>.png */
+    @Test fun combos() {
+        java.util.Locale.setDefault(java.util.Locale("ar", "SA"))
+        val ctx = RuntimeEnvironment.getApplication(); val fonts = WFonts.get(ctx.assets)
+        val all = JSONObject(javaClass.classLoader!!.getResource("wdata.json")!!.readText())
+        java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("Asia/Riyadh"))
+        val ar = WData(all.getJSONObject("ar")); val day = all.getJSONObject("ar").getJSONArray("days").getJSONObject(1); val mn = 60_000L
+        // mid-afternoon: Asr's time is in, its end ahead, Maghrib next; and late evening for the night designs
+        val asr = day.getLong("asr") + 40 * mn; val eve = day.getLong("isha") + 150 * mn
+        val ios = mapOf("pano" to "ml", "window" to "s", "ring" to "s", "orbit" to "m", "script" to "ms", "table" to "ml", "clock" to "s", "moon" to "s",
+            "ribbon" to "m", "exit" to "m", "line" to "m", "night" to "sm", "ramadan" to "ms", "white" to "ms", "column" to "l", "actions" to "m", "prayed" to "ms")
+        fun dp(f: Char) = when (f) { 's' -> 158 to 158; 'm' -> 338 to 158; else -> 338 to 354 }
+        fun btns(d: WData, now: Long): WidgetArt.Btns { val a = d.act(now, false) { false } ?: return WidgetArt.Btns()
+            return WidgetArt.Btns(prayed = a.prayed, canPray = a.mark != null, act = a, muteK = d.next(now)?.k ?: "") }
+        for (t in WidgetArt.TYPES) {
+            val (opts, def) = WData.SHOW[t] ?: continue
+            val base = WStyle.defaultFor(t); val now = if (t == "night" || t == "moon") eve else asr
+            val andr = WidgetUpdater.defaultDp(t); val (w0, h0) = ios[t]?.first()?.let { dp(it) } ?: andr
+            fun one(label: String, rows: Set<String>, w: Int = w0, h: Int = h0, bg: String = base.bg) =
+                Item(label, draw(t, base.copy(rows = rows, bg = bg), ar, now, w, h, fonts, 1.5f, if (t == "actions") btns(ar, now) else WidgetArt.Btns()))
+            val items = ArrayList<Item>()
+            items += one("default", def); items += one("all", opts.toSet()); items += one("none", emptySet())
+            for (r in opts) items += one("only $r", setOf(r))
+            for (r in opts) items += if (r in def) one("default -$r", def - r) else one("default +$r", def + r)
+            items += one("all, light", opts.toSet(), bg = "light"); items += one("default, dark", def, bg = "dark")
+            ios[t]?.drop(1)?.forEach { f -> val (w, h) = dp(f); items += one("iPhone $f default", def, w, h); items += one("iPhone $f all", opts.toSet(), w, h) }
+            if (andr != (w0 to h0)) { items += one("Android ${andr.first}x${andr.second} default", def, andr.first, andr.second); items += one("Android ${andr.first}x${andr.second} all", opts.toSet(), andr.first, andr.second) }
+            sheet("combo-$t", items)
+        }
+    }
 }

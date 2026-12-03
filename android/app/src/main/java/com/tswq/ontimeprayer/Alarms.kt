@@ -121,9 +121,12 @@ object PrayerAlarms {
         val rep = a.optInt("rep", 1).coerceIn(1, 10); val gap = a.optInt("gap", 5).coerceIn(1, 60) * 60_000L
         val p = Scheduler.prefs(ctx); val id = a.optInt("id")
         val skip = if (skipped) p.getLong("alSkip_$id", 0) else 0L; val cut = p.getLong("alCut_$id", 0)
+        // «مرة واحدة» (1.0.2): only on its date, the page turns it off after
+        val once = a.optBoolean("once") && a.optString("date").isNotEmpty(); val date = a.optString("date")
         val out = ArrayList<Ring>()
         for (i in 0 until days.length()) {
             val d = days.getJSONObject(i); if (weekday(d.optString("d")) !in set) continue
+            if (once && d.optString("d") != date) continue
             val t0 = anchor(days, i, k, end); if (t0 <= 0) continue
             val base = t0 + off; if (base == skip) continue
             for (j in 0 until rep) { if (j > 0 && base == cut) break
