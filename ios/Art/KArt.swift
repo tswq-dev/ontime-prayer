@@ -186,10 +186,10 @@ enum KArt {
         let al = r.count >= 2 && cs[r.lowerBound] == "ا" && cs[r.lowerBound + 1] == "ل"
         var use = spots.filter { !(al && $0 < r.lowerBound + 2) }; if use.isEmpty { use = spots }
         let at = use.count > 1 ? [use.first!, use.last!] : [use.first!]
-        // the user's level, 1 … 7, toward the frame; but never more than about a letter at each joint, at most 0.6 of the word
+        // the user's level, 1 … 7, toward the frame; but never more than about a letter at each joint, at most 0.44 of the word
         // (1.0.3: at 7 «المغرب» grew to 2.3 times its width and the word came apart)
         let ww = p.measureText(String(cs[r]))
-        let goal = min(w0 + (target - w0) * CGFloat(level.coerceIn(0, 7)) / 7, w0 + ww * 0.3 * CGFloat(at.count))
+        let goal = min(w0 + (target - w0) * CGFloat(level.coerceIn(0, 7)) / 7, w0 + ww * 0.22 * CGFloat(at.count))
         func build(_ n: Int) -> String { var sb = ""
             for i in cs.indices { sb.append(cs[i]); if let k = at.firstIndex(of: i) { sb += String(repeating: TATWEEL, count: k == 0 ? (n + at.count - 1) / at.count : n / at.count) } }
             return sb }
@@ -633,7 +633,7 @@ enum KArt {
         // tall (the iPhone's large one, 1.0.3: one row in a tall card left 80% of it empty): the times as rows, as in the column
         let tall = showT && x.h / x.w > 0.8
         let exitH: CGFloat = tall && rows.contains("exit") && exitKey(x, keys) != nil ? 15 * u : 0
-        let rH: CGFloat = !tall ? 0 : ((x.h - 2 * margin - (hasHead ? hH + gH : 0) - (hasIq ? iqH + gI : 0) - (hasCount ? 26 * u + gR : 0) - exitH) / CGFloat(keys.count)).coerceIn(20 * u, 30 * u)
+        let rH: CGFloat = !tall ? 0 : ((x.h - 2 * margin - (hasHead ? hH + gH : 0) - (hasIq ? iqH + gI : 0) - (hasCount ? 26 * u + gR : 0) - exitH) / CGFloat(keys.count)).coerceIn(20 * u, 36 * u)
         let below = [showT ? (tall ? rH * CGFloat(keys.count) + exitH : rowH) : nil, hasIq ? iqH : nil].compactMap { $0 }
         let fixed = (hasHead ? hH + gH : 0) + below.reduce(0, +) + (below.count > 1 ? gI : 0) + (hasCount && !below.isEmpty ? gR : 0)
         // the headline: the name sized by the five names' ink (one size for every prayer, so it doesn't jump)

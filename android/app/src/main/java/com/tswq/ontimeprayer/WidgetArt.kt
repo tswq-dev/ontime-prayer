@@ -184,10 +184,10 @@ object WidgetArt {
         // split between two joints, the first and the last after «ال» (the user's pick, like the page)
         val use = spots.filter { !(s.startsWith("ال", r.first) && it < r.first + 2) }.ifEmpty { spots }
         val at = if (use.size > 1) listOf(use.first(), use.last()) else listOf(use.first())
-        // the user's level, 1 … 7, toward the frame; but never more than about a letter at each joint, at most 0.6 of the word
+        // the user's level, 1 … 7, toward the frame; but never more than about a letter at each joint, at most 0.44 of the word
         // (1.0.3: at 7 «المغرب» grew to 2.3 times its width and the word came apart)
         val ww = p.measureText(s, r.first, r.last + 1)
-        val goal = min(w0 + (target - w0) * level.coerceIn(0, 7) / 7f, w0 + ww * .3f * at.size)
+        val goal = min(w0 + (target - w0) * level.coerceIn(0, 7) / 7f, w0 + ww * .22f * at.size)
         fun build(n: Int): String { val sb = StringBuilder()
             for (i in s.indices) { sb.append(s[i]); val k = at.indexOf(i); if (k >= 0) sb.append(TATWEEL.toString().repeat(if (k == 0) (n + at.size - 1) / at.size else n / at.size)) }
             return sb.toString() }
@@ -591,7 +591,7 @@ object WidgetArt {
         // tall (the iPhone's large one, 1.0.3: one row in a tall card left 80% of it empty): the times as rows, as in the column
         val tall = showT && x.h / x.w > .8f
         val exitH = if (tall && "exit" in rows && exitKey(x, keys) != null) 15 * u else 0f
-        val rH = if (!tall) 0f else ((x.h - 2 * margin - (if (hasHead) hH + gH else 0f) - (if (hasIq) iqH + gI else 0f) - (if (hasCount) 26 * u + gR else 0f) - exitH) / keys.size).coerceIn(20 * u, 30 * u)
+        val rH = if (!tall) 0f else ((x.h - 2 * margin - (if (hasHead) hH + gH else 0f) - (if (hasIq) iqH + gI else 0f) - (if (hasCount) 26 * u + gR else 0f) - exitH) / keys.size).coerceIn(20 * u, 36 * u)
         val below = listOfNotNull(if (showT) (if (tall) rH * keys.size + exitH else rowH) else null, if (hasIq) iqH else null)
         val fixed = (if (hasHead) hH + gH else 0f) + below.sum() + (if (below.size > 1) gI else 0f) + (if (hasCount && below.isNotEmpty()) gR else 0f)
         // the headline: the name sized by the five names' ink (one size for every prayer, so it doesn't jump),
