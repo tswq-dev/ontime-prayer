@@ -12,7 +12,7 @@ import xml.etree.ElementTree as ET
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', '..'))
 import umm_al_qura_times as uq
 
-PKG = 'com.itqan.ontimeprayer'
+PKG = 'com.itqan.ontimeprayer.dev'   # the trial APK's id (debug build)
 OUT = sys.argv[2] if len(sys.argv) > 2 else 'out'
 APK = sys.argv[1] if len(sys.argv) > 1 else 'ontime-prayer.apk'
 LAT, LON = 21.426666, 39.831666  # Makkah

@@ -23,6 +23,10 @@ class WData(val o: JSONObject) {
     val fri = o.optInt("fri", 1) == 1
     /** After the adhan: the iqama countdown ("iq") or the time since the adhan ("since"). */
     val since = o.optString("ia") == "since"
+    /** With the time since the adhan: how many minutes it stays, then the next prayer (1.0.3); 0 = to the iqama. */
+    val sinceMin = if (since) o.optInt("sh", 0) else 0
+    /** Where the wait after [k]'s adhan at [at] ends: its iqama, or the minutes the user picked for the time since it. */
+    fun holdEnd(k: String, at: Long) = at + (if (sinceMin > 0) sinceMin else iqMin(k)) * 60_000L
     /** Set before drawing: the day whose dhuhr the widget is about (today until asr, then tomorrow). */
     var dhuhrDay = 0L
     fun isFri(ms: Long) = Calendar.getInstance(KSA).apply { timeInMillis = ms }.get(Calendar.DAY_OF_WEEK) == Calendar.FRIDAY
@@ -43,7 +47,7 @@ class WData(val o: JSONObject) {
     fun hero(now: Long): Ev? {
         // no iqama wait on Friday's dhuhr: it follows the khutbah
         if (o.optInt("iqc", 1) == 1) prev(now)?.let { p -> if (p.k == "dhuhr" && fri && isFri(p.at)) return next(now)
-            val iq = p.at + iqMin(p.k) * 60_000L; if (now < iq) return Ev(p.k, p.at, iq) }
+            val iq = holdEnd(p.k, p.at); if (now < iq) return Ev(p.k, p.at, iq) }
         return next(now)
     }
 
@@ -96,7 +100,7 @@ class WData(val o: JSONObject) {
      *  the end of its time; before its time, to it. */
     fun actCount(a: Act, now: Long): String {
         val w = a.win ?: return inTxt(a.at - now)
-        val iqt = w.start + iqMin(w.k) * 60_000L
+        val iqt = holdEnd(w.k, w.start)
         if (w.k in PRAY && o.optInt("iqc", 1) == 1 && !(w.k == "dhuhr" && fri && isFri(w.start)) && now < iqt)
             return if (since) adhanSince(now - w.start) else (if (ar) "الإقامة بعد " else "Iqama in ") + dur(iqt - now)
         val b = if (now < w.first) w.first else w.end
@@ -251,7 +255,9 @@ data class WStyle(val bg: String, val font: String, val rows: Set<String>, val t
 
         /** The stretch until the user picks one: script and actions were designed stretched, and so were the table's big headline
          *  and the column's; the others keep their plain look (0.18.2). */
-        fun klFor(type: String) = if (type == "script" || type == "actions" || type == "table" || type == "column") 7 else 0
+        /** The kashida level until the user picks (1.0.3: 4, it was 7 and the long names came apart). */
+        const val KL_DEF = 4
+        fun klFor(type: String) = if (type == "script" || type == "actions" || type == "table" || type == "column") KL_DEF else 0
 
         /** Until the user picks, a widget uses the name font chosen for the app's own screen. */
         fun defaultFor(type: String, font: String? = null) = WStyle(when (type) { "script", "line" -> "clear"; "prayed", "ramadan" -> "dark"; "white" -> "light"; else -> "sky" },
@@ -265,7 +271,7 @@ data class WStyle(val bg: String, val font: String, val rows: Set<String>, val t
             // the stretch: script and actions keep their old "kash" switch; the others count a saved "kl" only from 0.18.2 ("kv": 2),
             // since the page saves back every key it was given and older looks carry the 7 that was everyone's default then.
             // The table only with "kv": 3 (since its headline stretches): looks saved since 0.18.2 carry its old 0 with "kv": 2, though nobody picked it
-            val kl = if (type == "script" || type == "actions") (if (j.has("kl")) j.optInt("kl", 7).coerceIn(0, 7) else if (j.optBoolean("kash", true)) 7 else 0)
+            val kl = if (type == "script" || type == "actions") (if (j.has("kl")) j.optInt("kl", 7).coerceIn(0, 7) else if (j.optBoolean("kash", true)) KL_DEF else 0)
                      else if (j.optInt("kv") >= (if (type == "table") 3 else 2) && j.has("kl")) j.optInt("kl", d.kl).coerceIn(0, 7) else d.kl
             return WStyle(j.optString("bg", d.bg).takeIf { it in BGS } ?: d.bg, j.optString("font", d.font), rows, j.optString("tap", d.tap), wt("nw"), wt("dw"), kl,
                 j.optString("cf", "").takeIf { it in CFS } ?: "",

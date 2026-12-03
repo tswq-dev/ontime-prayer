@@ -16,8 +16,8 @@ android {
         applicationId = "com.itqan.ontimeprayer"
         minSdk = 26
         targetSdk = 36
-        versionCode = 66
-        versionName = "1.0.2"
+        versionCode = 67
+        versionName = "1.0.3"
     }
 
     signingConfigs {
@@ -38,7 +38,12 @@ android {
     }
 
     buildTypes {
-        getByName("debug") { signingConfig = signingConfigs.getByName("debug") }
+        getByName("debug") {
+            signingConfig = signingConfigs.getByName("debug")
+            // the trial APK (app-N) is a separate app (1.0.3): it never replaces the Play closed-test install, so the
+            // 14 days of testing are not touched; named «تجريبي» so the two are told apart
+            applicationIdSuffix = ".dev"
+        }
         getByName("release") {
             isMinifyEnabled = false
             if (playKey != null) signingConfig = signingConfigs.getByName("play")

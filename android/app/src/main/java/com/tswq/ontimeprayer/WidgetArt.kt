@@ -172,18 +172,22 @@ object WidgetArt {
      */
     private const val TATWEEL = '\u0640'
     private val NONJOIN = "اأإآدذرزوؤةءى"
-    fun stretch(p: Paint, s: String, target: Float, level: Int = 7): String {
-        val spots = (0 until s.length - 1).filter { i -> val a = s[i]; val b = s[i + 1]
+    fun stretch(p: Paint, s: String, target: Float, level: Int = 7, only: IntRange? = null): String {
+        // [only]: the one word to stretch in a title of several («وقت العصر الاختياري»: «العصر»), 1.0.3
+        val r = only ?: s.indices
+        val spots = (r.first until min(r.last, s.length - 1)).filter { i -> val a = s[i]; val b = s[i + 1]
             a in '\u0620'..'\u064A' && b in '\u0620'..'\u064A' && a !in NONJOIN && !(a == 'ل' && b in "اأإآ") }
         val w0 = p.measureText(s)
         if (spots.isEmpty() || w0 >= target) return s
         // a font whose kashida has no width (Aref Ruqaa) is left as it is, not filled with invisible ones
         if (p.measureText(TATWEEL.toString()) < 2f) return s
-        // the user's level, 1 … 7: 7 fills the space up to the frame, never past it
-        val goal = w0 + (target - w0) * level.coerceIn(0, 7) / 7f
         // split between two joints, the first and the last after «ال» (the user's pick, like the page)
-        val use = spots.filter { !(s.startsWith("ال") && it < 2) }.ifEmpty { spots }
+        val use = spots.filter { !(s.startsWith("ال", r.first) && it < r.first + 2) }.ifEmpty { spots }
         val at = if (use.size > 1) listOf(use.first(), use.last()) else listOf(use.first())
+        // the user's level, 1 … 7, toward the frame; but never more than about a letter at each joint, at most 0.6 of the word
+        // (1.0.3: at 7 «المغرب» grew to 2.3 times its width and the word came apart)
+        val ww = p.measureText(s, r.first, r.last + 1)
+        val goal = min(w0 + (target - w0) * level.coerceIn(0, 7) / 7f, w0 + ww * .3f * at.size)
         fun build(n: Int): String { val sb = StringBuilder()
             for (i in s.indices) { sb.append(s[i]); val k = at.indexOf(i); if (k >= 0) sb.append(TATWEEL.toString().repeat(if (k == 0) (n + at.size - 1) / at.size else n / at.size)) }
             return sb.toString() }
@@ -202,11 +206,18 @@ object WidgetArt {
      * The name stretched in the widgets beyond script and actions (0.18.2): toward [room] px at the user's level, then measured
      * again and a kashida taken off until it fits, so it never passes its space. Arabic only; wider than [room] already: as it is.
      */
-    private fun kashName(x: X, p: Paint, s: String, room: Float): String {
+    private fun kashName(x: X, p: Paint, s: String, room: Float, only: IntRange? = null): String {
         if (!x.d.ar || x.style.kl <= 0 || room <= 0f) return s
-        var out = stretch(p, s, room - (inkW(p, s) - p.measureText(s)), x.style.kl)
+        var out = stretch(p, s, room - (inkW(p, s) - p.measureText(s)), x.style.kl, only)
         while (out.length > s.length && inkW(p, out) > room) { val i = out.indices.first { it >= s.length || out[it] != s[it] }; out = out.removeRange(i, i + 1) }
         return if (out.length > s.length && inkW(p, out) <= room) out else s
+    }
+    /** How far to move lines (text, paint, baseline) so their ink, as one block, is centred on [cy] (1.0.3: the content of
+     *  several designs sat 13–17 px below the middle). */
+    private fun inkShift(ls: List<Triple<String, Paint, Float>>, cy: Float): Float {
+        val b = Rect(); var t = Float.MAX_VALUE; var bt = -Float.MAX_VALUE
+        for ((s, p, y) in ls) if (s.isNotEmpty()) { p.getTextBounds(s, 0, s.length, b); t = min(t, y + b.top); bt = max(bt, y + b.bottom) }
+        return if (t > bt) 0f else cy - (t + bt) / 2
     }
     /** The width of an ellipse centred at [cy] (a circle when [rx] = [ry]) at the top or bottom of [s] on baseline [y], whichever is narrower. */
     private fun chord(p: Paint, s: String, y: Float, cy: Float, rx: Float, ry: Float): Float {
@@ -420,11 +431,18 @@ object WidgetArt {
         val k = s / 170f
         val sub = joinDot(if (x.style.has("time")) x.d.clock(nx.at) else "", if (x.style.has("count")) x.d.count(nx, x.now) else "")
         val top = if (nx.iqAt > 0) (if (x.d.since) (if (x.d.ar) "منذ الأذان" else "since the adhan") else if (x.d.ar) "حتى الإقامة" else "until iqama") else if (pv != null) x.d.name(pv.k) + (if (x.rtl) " ← " else " → ") + x.d.name(nx.k) else ""
-        if (top.isNotEmpty() && x.style.has("prev")) center(cv, top, cx, cy - 18 * k, tp(x, x.plex, 10.5f, x.st.sub).apply { textSize = 10.5f * k })
-        val np = tp(x, x.nameTf, 24f, x.st.fg).apply { textSize = 24f * k }; val ny = cy + (if (sub.isEmpty()) 16 else 9) * k; val n0 = x.d.name(nx.k)
+        val showTop = top.isNotEmpty() && x.style.has("prev"); val topP = tp(x, x.plex, 10.5f, x.st.sub).apply { textSize = 10.5f * k }
+        val np = tp(x, x.nameTf, 24f, x.st.fg).apply { textSize = 24f * k }; val n0 = x.d.name(nx.k)
+        // the count in the text's colour (1.0.3: in the prayer's colour it could hardly be read on the sky)
+        val sp = tp(x, x.plexB, 13f, x.st.fg).apply { textSize = 13f * k }; fit(sp, sub, r * 1.5f)
+        // the lines as one block in the middle of the ring, whichever are shown (1.0.3)
+        val ty = cy - 18 * k; val ny0 = cy + (if (sub.isEmpty()) 16 else 9) * k; val sy = cy + 28 * k
+        val dy = inkShift(listOf(Triple(if (showTop) top else "", topP, ty), Triple(n0, np, ny0), Triple(sub, sp, sy)), cy)
+        if (showTop) center(cv, top, cx, ty + dy, topP)
         // stretched, it stays inside the ring's inner edge, at the height of its letters
+        val ny = ny0 + dy
         center(cv, kashName(x, np, n0, chord(np, n0, ny, cy, r - sw / 2, r - sw / 2) - 2 * kSafe(x)), cx, ny, np)
-        if (sub.isNotEmpty()) { val p = tp(x, x.plexB, 13f, col).apply { textSize = 13f * k }; fit(p, sub, r * 1.5f); center(cv, sub, cx, cy + 28 * k, p) }
+        if (sub.isNotEmpty()) center(cv, sub, cx, sy + dy, sp)
     }
     // ---------- 3. the day's orbit (4×2) ----------
     private fun orbit(cv: Canvas, x: X) {
@@ -484,6 +502,18 @@ object WidgetArt {
         if (x.style.has("count")) lines += x.d.inTxt(nx, x.now) to tp(x, x.plex, 1f, x.st.sub).apply { textSize = h * .15f }
         if (x.style.has("hijri")) lines += hijriTxt(x) to tp(x, x.plex, 1f, x.st.sub).apply { textSize = h * .13f }
         if (x.style.has("exit") && x.cur != null) lines += exitTxt(x) to tp(x, x.plex, 1f, x.st.sub).apply { textSize = h * .13f }
+        if (lines.isNotEmpty() && w / h < 1.6f) {
+            // square (the iPhone's small one, 1.0.3: the name came out smaller than the time beside it): the name across the
+            // width, the lines under it, the block in the middle
+            val np = tp(x, x.nameTf, 1f, x.st.fg).apply { textSize = h * .34f }; var name = x.d.name(nx.k); val room = w - 2 * pad
+            fit(np, name, room); if (x.style.kash) name = stretch(np, name, room * .97f, x.style.kl)
+            val nb = Rect(); np.getTextBounds(name, 0, name.length, nb)
+            val ls = arrayListOf<Triple<String, Paint, Float>>(Triple(name, np, 0f)); var y = nb.bottom.toFloat()
+            for ((t, p) in lines) { p.textSize *= .55f; fit(p, t, room); y += p.textSize * 1.3f; ls += Triple(t, p, y) }
+            val dy = inkShift(ls, h / 2)
+            for ((t, p, yy) in ls) center(cv, t, w / 2, yy + dy, p)
+            return
+        }
         val colW = if (lines.isEmpty()) 0f else lines.maxOf { (t, p) -> p.measureText(t) }.coerceAtMost(w * .38f)
         val room = w - 2 * pad - (if (lines.isEmpty()) 0f else colW + x.dp(18f))
         val np = tp(x, x.nameTf, 1f, x.st.fg).apply { textSize = h * .62f }
@@ -553,11 +583,17 @@ object WidgetArt {
         if (hasHead) { fit(hp, hs, w - 2 * pad); hp.getTextBounds(hs, 0, hs.length, hb); hTop = hb.top.toFloat(); hH = (hb.bottom - hb.top).toFloat() }
         val gH = 7 * u; val gR = 6 * u; val gI = 6 * u
         val rowH = if (subRow) 52 * u else 40 * u; val iqH = 28 * u
-        // the gold cell of the times row reaches past its text; it counts half its padding, so the row's text sits as far from the frame as the header
-        val rowIn = 3.5f * u
-        val below = listOfNotNull(if (showT) rowH - 2 * rowIn else null, if (hasIq) iqH else null)
-        val fixed = (if (hasHead) hH + gH else 0f) + below.sum() + (if (below.size > 1) gI - rowIn else 0f) + (if (hasCount && below.isNotEmpty()) gR - rowIn else 0f)
+        // the gold cell is a whole box (1.0.3): 6u from the title above it and from the iqama strip under it (its padding was
+        // taken off twice, so it touched both)
         val margin = max(8 * u, kSafe(x))
+        // the five prayers; sunrise and Duha only if the user adds them
+        val keys = listOf("fajr") + (if ("sunrise" in rows) listOf("sunrise") else emptyList()) + (if ("duha" in rows) listOf("duha") else emptyList()) + listOf("dhuhr", "asr", "maghrib", "isha")
+        // tall (the iPhone's large one, 1.0.3: one row in a tall card left 80% of it empty): the times as rows, as in the column
+        val tall = showT && x.h / x.w > .8f
+        val exitH = if (tall && "exit" in rows && exitKey(x, keys) != null) 15 * u else 0f
+        val rH = if (!tall) 0f else ((x.h - 2 * margin - (if (hasHead) hH + gH else 0f) - (if (hasIq) iqH + gI else 0f) - (if (hasCount) 26 * u + gR else 0f) - exitH) / keys.size).coerceIn(20 * u, 30 * u)
+        val below = listOfNotNull(if (showT) (if (tall) rH * keys.size + exitH else rowH) else null, if (hasIq) iqH else null)
+        val fixed = (if (hasHead) hH + gH else 0f) + below.sum() + (if (below.size > 1) gI else 0f) + (if (hasCount && below.isNotEmpty()) gR else 0f)
         // the headline: the name sized by the five names' ink (one size for every prayer, so it doesn't jump),
         // growing into the height the widget has spare (a share of it, so it never swallows the frame)
         var bandH = 0f; val np = tp(x, x.nameTf, 22f, x.st.fg); var t0 = 0f; var b0 = 0f
@@ -596,31 +632,67 @@ object WidgetArt {
             while ((base + hb.top < y - 2 * u || base + hb.bottom > y + bandH + 2 * u) && cp.textSize > 6f) { cp.textSize *= .95f; cp.getTextBounds(inS, 0, inS.length, hb) }
             text(cv, x, name, startX(x, ps), base, np)
             text(cv, x, inS, endX(x, pad), base, cp, false)
-            y += bandH + (if (below.isNotEmpty()) gR - rowIn else 0f)
+            y += bandH + (if (below.isNotEmpty()) gR else 0f)
         }
-        if (showT) {
-            y -= rowIn
-            // the five prayers; sunrise and Duha only if the user adds them
-            val keys = listOf("fajr") + (if ("sunrise" in rows) listOf("sunrise") else emptyList()) + (if ("duha" in rows) listOf("duha") else emptyList()) + listOf("dhuhr", "asr", "maghrib", "isha")
+        if (tall) {
+            y = prayerRows(cv, x, keys, y, rH, exitH, 8 * u, w - 8 * u, min(13.5f * u, rH * .5f))
+            if (hasIq) y += gI
+        } else if (showT) {
             val n = keys.size; val cw = (w - 16 * u) / n
             val ex = tday.optJSONObject("ex")
+            // the time we are in is still running: not dimmed like the ones gone (1.0.3)
+            val curK = x.cur?.let { c -> c.k.takeIf { it in keys && tt(it) == c.start } }
+            // one size for each line across the row (1.0.3): the smallest that fits, so «12:07» is not smaller than the rest;
+            // inside the gold cell 4u clear on each side
+            fun inner(on: Boolean) = if (on) cw - 10 * u else cw - 4 * u
+            val pre = if (x.d.ar) "حتى " else "to "
+            val p1 = tp(x, x.plex, 11f, x.st.fg).apply { textSize = 11f * u }
+            val p2 = tp(x, x.plexB, 14f, x.st.fg).apply { textSize = 14f * u }
+            for (key in keys) { fit(p1, x.d.name(key), inner(key == nx.k)); fit(p2, x.d.clock(tt(key)), inner(key == nx.k)) }
+            val cellT = tp(x, x.plexB, 15f, INK).apply { textSize = min(15f * u, p2.textSize * 15f / 14f); fit(this, x.d.clock(tt(nx.k)), inner(true)) }.textSize
+            // the third line: «حتى 6:50» (the end of each time), or the countdown in the cell without the headline
+            val cnt = keys.map { it == nx.k && !hasCount }
+            var subs = keys.mapIndexed { i, key -> if (cnt[i]) x.d.inTxt(nx, x.now) else if ("exit" !in rows) ""
+                else ex?.optJSONArray(key)?.let { if (it.length() > 0) pre + x.d.clock(it.getJSONObject(0).optLong("at")) else "" } ?: "" }
+            val p3 = tp(x, x.plexB, 9.5f, x.st.fg).apply { textSize = 9.5f * u }
+            fun fitSubs() { p3.textSize = 9.5f * u; for ((i, key) in keys.withIndex()) if (!cnt[i]) fit(p3, subs[i], inner(key == nx.k) - 2 * u) }
+            fitSubs()
+            // narrow (6–7 columns): rather than under 9dp, the other columns show the time alone, without «حتى»
+            if (p3.textSize < x.dp(9f)) { subs = subs.mapIndexed { i, s -> if (keys[i] != nx.k && keys[i] != curK) s.removePrefix(pre) else s }; fitSubs() }
+            // ---- the lines spread through the cell by their ink (1.0.3): the same gap between them, a little more above and
+            // below; each line measured once for the row, so the baselines are the same in every column
+            val ib = Rect()
+            fun ink(p: Paint, ss: List<String>): Pair<Float, Float> { var t = Float.MAX_VALUE; var b = -Float.MAX_VALUE
+                for (q in ss) if (q.isNotEmpty()) { p.getTextBounds(q, 0, q.length, ib); t = min(t, ib.top.toFloat()); b = max(b, ib.bottom.toFloat()) }
+                return if (t > b) 0f to 0f else t to b }
+            val (nT, nB) = ink(p1, keys.map { x.d.name(it) })
+            val (tT, tB) = ink(p2, keys.map { x.d.clock(tt(it)) })
+            val (sT, sB) = if (subRow) ink(p3, subs.filterIndexed { i, _ -> !cnt[i] } + (pre + x.d.digits("12:59"))) else 0f to 0f
+            val lines = if (subRow) 3 else 2
+            val gap = max(0f, (rowH - (nB - nT) - (tB - tT) - (sB - sT)) / (lines - 1 + 2 * 1.15f))
+            val nBase = y + gap * 1.15f - nT
+            val tMid = y + gap * 1.15f + (nB - nT) + gap + (tB - tT) / 2
+            val sMid = tMid + (tB - tT) / 2 + gap + (sB - sT) / 2
             for ((i, key) in keys.withIndex()) {
                 val col = if (x.rtl) i else n - 1 - i; val left = w - 8 * u - (col + 1) * cw; val ccx = left + cw / 2
-                val on = key == nx.k; val past = !on && tt(key) <= x.now
+                val on = key == nx.k; val going = !on && key == curK; val past = !on && !going && tt(key) <= x.now
                 if (on) cv.drawRoundRect(RectF(left + 1 * u, y, left + cw - 1 * u, y + rowH), 14 * u, 14 * u, paint(if (x.st.light) GOLD_L else GOLD))
-                val fg = if (on) INK else x.st.fg; val alpha = if (past) 115 else 255
-                val p1 = tp(x, x.plex, 11f, fg, !on && x.st.shadow).apply { textSize = 11f * u; this.alpha = alpha }
-                val p2 = tp(x, x.plexB, if (on) 16f else 14f, fg, !on && x.st.shadow).apply { textSize = (if (on) 16f else 14f) * u; this.alpha = alpha }
-                fit(p2, x.d.clock(tt(key)), cw - 4 * u); fit(p1, x.d.name(key), cw - 4 * u)
-                center(cv, x.d.name(key), ccx, y + 15 * u, p1)
-                center(cv, x.d.clock(tt(key)), ccx, y + 33 * u, p2)
-                if ("exit" in rows || (on && !hasCount)) {
-                    val sub = if (on && !hasCount) x.d.inTxt(nx, x.now) else ex?.optJSONArray(key)?.let { if (it.length() > 0) (if (x.d.ar) "حتى " else "to ") + x.d.clock(it.getJSONObject(0).optLong("at")) else "" } ?: ""
-                    val p3 = tp(x, if (on) x.plexB else x.plex, 9.5f, fg, !on && x.st.shadow).apply { textSize = 9.5f * u; this.alpha = if (on) 255 else if (past) 90 else 180 }
-                    fit(p3, sub, cw - 6 * u); center(cv, sub, ccx, y + 47 * u, p3)
+                // the ones gone at 60%, the rest at full strength
+                val fg = if (on) INK else x.st.fg; val alpha = if (past) 153 else 255; val sh = !on && x.st.shadow
+                val q1 = tp(x, x.plex, 11f, fg, sh).apply { textSize = p1.textSize; this.alpha = alpha }
+                val q2 = tp(x, x.plexB, 14f, fg, sh).apply { textSize = if (on) cellT else p2.textSize; this.alpha = alpha }
+                val nm = x.d.name(key); val tm = x.d.clock(tt(key))
+                center(cv, nm, ccx, nBase, q1)
+                q2.getTextBounds(tm, 0, tm.length, ib); center(cv, tm, ccx, tMid - (ib.top + ib.bottom) / 2f, q2)
+                val sub = subs[i]
+                if (sub.isNotEmpty()) {
+                    val q3 = tp(x, if (on) x.plexB else x.plex, 9.5f, fg, sh).apply { textSize = p3.textSize; this.alpha = if (on) 255 else if (past) 110 else if (going) 215 else 180 }
+                    // the countdown in the cell: shortened to its own room, in the middle of the line
+                    if (cnt[i]) { q3.textSize = 9.5f * u; fit(q3, sub, inner(true)) }
+                    q3.getTextBounds(sub, 0, sub.length, ib); center(cv, sub, ccx, sMid - (ib.top + ib.bottom) / 2f, q3)
                 }
             }
-            y += rowH - rowIn + (if (hasIq) gI - rowIn else 0f)
+            y += rowH + (if (hasIq) gI else 0f)
         }
         if (hasIq) {
             val iq = nx.at + x.d.iqMin(nx.k) * 60_000L
@@ -655,8 +727,13 @@ object WidgetArt {
         val l2 = ArrayList<Pair<String, Paint>>()
         if (x.style.has("time")) l2 += x.d.clock(nx.at) to tp(x, x.plex, 12f, x.st.fg).apply { textSize = 12f * k }
         if (x.style.has("count")) l2 += x.d.count(nx, x.now) to tp(x, x.plex, 10.5f, x.st.sub).apply { textSize = 10.5f * k }
-        var y = cy + (if (l2.isEmpty()) 7 else if (l2.size == 1) 4 else 2) * k
+        val y0 = cy + (if (l2.isEmpty()) 7 else if (l2.size == 1) 4 else 2) * k
         val np = tp(x, x.nameTf, 17f, x.st.fg).apply { textSize = 17f * k }; val n0 = x.d.name(nx.k)
+        // the text-format count fitted inside the dial (1.0.3: «ساعة و24 دقيقة» passed its inner edge)
+        l2.forEachIndexed { i, (t, p) -> fit(p, t, chord(p, t, y0 + 14 * k * (i + 1), cy, ri, ri) - 2 * x.dp(4f)) }
+        // the lines as one block in the middle of the dial (1.0.3)
+        val dy = inkShift(listOf(Triple(n0, np as Paint, y0)) + l2.mapIndexed { i, (t, p) -> Triple(t, p, y0 + 14 * k * (i + 1)) }, cy)
+        var y = y0 + dy
         // stretched, it stays inside the dial's inner edge, at the height of its letters
         center(cv, kashName(x, np, n0, chord(np, n0, y, cy, ri, ri) - 2 * kSafe(x)), cx, y, np)
         for ((t, p) in l2) { y += 14 * k; center(cv, t, cx, y, p) }
@@ -664,44 +741,64 @@ object WidgetArt {
 
     private fun moonW(cv: Canvas, x: X) {
         card(cv, x); val s = min(x.w, x.h); val k = s / 150f; val pad = 14 * k; val dd = x.day
-        val big = tp(x, x.plexB, 26f, x.st.fg).apply { textSize = 26f * k }
-        text(cv, x, x.d.digits(dd.optString("hd")), startX(x, pad), pad + 24 * k, big)
-        text(cv, x, dd.optString("hm"), startX(x, pad), pad + 40 * k, tp(x, x.plex, 11f, x.st.sub).apply { textSize = 11f * k })
-        moon(cv, x, endX(x, pad) + x.dir * 23 * k, pad + 23 * k, 21 * k)
-        text(cv, x, (if (x.style.has("wd")) dd.optString("wd") + " · " else "") + x.d.digits(dd.optString("hy")), startX(x, pad), pad + 72 * k, tp(x, x.plex, 11f, x.st.sub).apply { textSize = 11f * k })
         // made tall, the empty middle takes today's five prayers as compact column rows, once each row gets 19 dp
         val nx = x.next; val foot = x.style.has("next") && nx != null
         val midTop = pad + 82 * k; val midBot = if (foot) x.h - pad - 38 * k else x.h - pad
-        val rh = min((midBot - midTop) / 5, 28 * k)
-        if (rh >= x.dp(19f)) prayerRows(cv, x, WData.PRAY, midTop + (midBot - midTop - 5 * rh) / 2, rh, 0f, pad * .55f, x.w - pad * .55f, min(rh * .48f, 12.5f * k))
+        val rh = min((midBot - midTop) / 5, 28 * k); val rows = rh >= x.dp(19f)
+        // without the rows, the date and the foot come together in the middle (1.0.3: a tall one had a hole in it, and without
+        // the foot the bottom 40% was empty)
+        val dy = if (rows) 0f else max(0f, (x.h - 73 * k - (if (foot) 39 * k else 0f)) / 2 - pad - 2 * k)
+        val big = tp(x, x.plexB, 26f, x.st.fg).apply { textSize = 26f * k }
+        text(cv, x, x.d.digits(dd.optString("hd")), startX(x, pad), pad + dy + 24 * k, big)
+        text(cv, x, dd.optString("hm"), startX(x, pad), pad + dy + 40 * k, tp(x, x.plex, 11f, x.st.sub).apply { textSize = 11f * k })
+        moon(cv, x, endX(x, pad) + x.dir * 23 * k, pad + dy + 23 * k, 21 * k)
+        text(cv, x, (if (x.style.has("wd")) dd.optString("wd") + " · " else "") + x.d.digits(dd.optString("hy")), startX(x, pad), pad + dy + 72 * k, tp(x, x.plex, 11f, x.st.sub).apply { textSize = 11f * k })
+        if (rows) prayerRows(cv, x, WData.PRAY, midTop + (midBot - midTop - 5 * rh) / 2, rh, 0f, pad * .55f, x.w - pad * .55f, min(rh * .48f, 12.5f * k))
         if (nx == null || !foot) return
-        cv.drawLine(pad, x.h - pad - 30 * k, x.w - pad, x.h - pad - 30 * k, paint(x.st.line).apply { strokeWidth = x.dp(1f) })
-        text(cv, x, x.d.name(nx.k), startX(x, pad), x.h - pad - 8 * k, tp(x, x.nameTf, 16f, x.st.fg).apply { textSize = 16f * k })
-        text(cv, x, x.d.clock(nx.at), endX(x, pad), x.h - pad - 8 * k, tp(x, x.plex, 12f, x.st.fg).apply { textSize = 12f * k }, false)
+        val fl = if (rows) x.h - pad - 30 * k else pad + dy + 87 * k
+        cv.drawLine(pad, fl, x.w - pad, fl, paint(x.st.line).apply { strokeWidth = x.dp(1f) })
+        text(cv, x, x.d.name(nx.k), startX(x, pad), fl + 22 * k, tp(x, x.nameTf, 16f, x.st.fg).apply { textSize = 16f * k })
+        text(cv, x, x.d.clock(nx.at), endX(x, pad), fl + 22 * k, tp(x, x.plex, 12f, x.st.fg).apply { textSize = 12f * k }, false)
     }
 
     // ---------- 7. the day ribbon (4×1) ----------
     private fun ribbon(cv: Canvas, x: X) {
         card(cv, x); val nx = x.next ?: return; val w = x.w; val pad = x.dp(14f)
         val k = min(1.2f, x.h / x.u / 96f); val u = x.u * k
-        val np = tp(x, x.nameTf, 16f, x.st.fg).apply { textSize = 16f * u }
-        text(cv, x, x.d.name(nx.k) + " " + x.d.clock(nx.at), startX(x, pad), 24 * u, np)
-        if (x.style.has("count")) text(cv, x, x.d.inTxt(nx, x.now), endX(x, pad), 24 * u, tp(x, x.plex, 12f, x.st.sub).apply { textSize = 12f * u }, false)
-        val top = if (x.style.has("labels")) 34 * u else 40 * u; val bh = 18 * u; val l = pad; val r = w - pad; val bw = r - l
+        val np = tp(x, x.nameTf, 16f, x.st.fg).apply { textSize = 16f * u }; val head = x.d.name(nx.k) + " " + x.d.clock(nx.at)
+        val cp = tp(x, x.plex, 12f, x.st.sub).apply { textSize = 12f * u }; val cnt = if (x.style.has("count")) x.d.inTxt(nx, x.now) else ""
+        val labels = x.style.has("labels"); val top0 = if (labels) 34 * u else 40 * u; val bh = 18 * u; val l = pad; val r = w - pad; val bw = r - l
         val midnight = x.now - WData.minuteOfDay(x.now) * 60_000L
         fun xAt(t: Long): Float { val f = ((t - midnight) / 60_000f / 1440f).coerceIn(0f, 1f); return if (x.rtl) r - bw * f else l + bw * f }
+        // the labels on two lines by the room each really takes (1.0.3: by turns, «العصر» and «العشاء» touched): on the first
+        // line if it clears the last one there by 8dp, else on the second, else the time alone, else none
+        val lp = tp(x, x.plex, 9.5f, x.st.sub).apply { textSize = 9.5f * u }; val lb = tp(x, x.plexB, 9.5f, x.st.fg).apply { textSize = 9.5f * u }
+        val placed = ArrayList<Triple<String, Int, String>>()   // the text, its line (0 or 1), its prayer
+        if (labels) { val edge = floatArrayOf(Float.NaN, Float.NaN); val g = x.dp(8f)
+            for (key in WData.PRAY) { val on = key == nx.k; val p = if (on) lb else lp; val xx = xAt(if (on) nx.at else x.t(key))
+                val full = x.d.name(key) + " " + x.d.clock(if (on) nx.at else x.t(key)); val short = x.d.clock(if (on) nx.at else x.t(key))
+                fun fits(line: Int, t: String): Boolean { val hw = p.measureText(t) / 2; val e = edge[line]
+                    if (xx - hw < x.dp(4f) || xx + hw > w - x.dp(4f)) return false
+                    return e.isNaN() || (if (x.rtl) xx + hw <= e - g else xx - hw >= e + g) }
+                val pick = listOf(0 to full, 1 to full, 0 to short, 1 to short).firstOrNull { fits(it.first, it.second) } ?: continue
+                val hw = p.measureText(pick.second) / 2; edge[pick.first] = if (x.rtl) xx - hw else xx + hw
+                placed += Triple(pick.second, pick.first, key) } }
+        val lines = if (placed.any { it.second == 1 }) 2 else if (placed.isNotEmpty()) 1 else 0
+        // the block in the middle of the height, labels or none (1.0.3: without them it stayed at the top)
+        val hb = Rect(); np.getTextBounds(head, 0, head.length, hb)
+        val bTop = 24 * u + hb.top; val bBot = top0 + bh + (if (lines == 2) 30 * u else if (lines == 1) 17 * u else 3 * u)
+        val dy = (x.h - (bBot - bTop)) / 2 - bTop
+        text(cv, x, head, startX(x, pad), 24 * u + dy, np)
+        if (cnt.isNotEmpty()) text(cv, x, cnt, endX(x, pad), 24 * u + dy, cp, false)
+        val top = top0 + dy
         val keys = skyKeys(x).map { ((it.first - midnight) / 60_000f / 1440f) to mix(it.second, it.third, .55f) }.filter { it.first in 0f..1f }
         val pos = (listOf(0f) + keys.map { it.first } + listOf(1f)).toFloatArray(); val night = c("#0E152C")
         val cols = (listOf(night) + keys.map { it.second } + listOf(night)).toIntArray()
         val grad = if (x.rtl) LinearGradient(r, 0f, l, 0f, cols, pos, Shader.TileMode.CLAMP) else LinearGradient(l, 0f, r, 0f, cols, pos, Shader.TileMode.CLAMP)
         cv.drawRoundRect(RectF(l, top, r, top + bh), bh / 2, bh / 2, paint().apply { shader = grad })
-        val lp = tp(x, x.plex, 9.5f, x.st.sub).apply { textSize = 9.5f * u }
-        for ((i, key) in WData.PRAY.withIndex()) {
-            val xx = xAt(x.t(key)); cv.drawRect(xx - u, top - 3 * u, xx + u, top + bh + 3 * u, paint(a(.75f, Color.WHITE)))
-            if (!x.style.has("labels")) continue
-            val on = key == nx.k; lp.typeface = if (on) x.plexB else x.plex; lp.color = if (on) x.st.fg else x.st.sub
-            center(cv, x.d.name(key) + " " + x.d.clock(if (on) nx.at else x.t(key)), xx, top + bh + (if (i % 2 == 0) 14f else 27f) * u, lp)
-        }
+        for (key in WData.PRAY) { val xx = xAt(x.t(key)); cv.drawRect(xx - u, top - 3 * u, xx + u, top + bh + 3 * u, paint(a(.75f, Color.WHITE))) }
+        for ((t, line, key) in placed) { val on = key == nx.k
+            center(cv, t, xAt(if (on) nx.at else x.t(key)), top + bh + (if (line == 0) 14f else 27f) * u, if (on) lb else lp) }
         val nxp = xAt(x.now)
         cv.drawCircle(nxp, top + bh / 2, 7 * u, paint(Color.WHITE)); cv.drawCircle(nxp, top + bh / 2, 7 * u, paint(if (x.st.light) c("#0B4D3B") else x.st.acc).apply { style = Paint.Style.STROKE; strokeWidth = 3 * u })
     }
@@ -732,12 +829,15 @@ object WidgetArt {
         val ts = if (bar) 17f else 21f; val ss = if (bar) 11f else 12.5f
         val ch = ts * .8f + (if (bar) 22f else 0f) + (if (sub) 14f + ss * .8f else 0f)
         val k2 = minOf(1.8f, (x.h / x.u - 24f) / ch, x.w / x.u / 220f).coerceAtLeast(.6f); val u2 = x.u * k2
-        val tp1 = tp(x, x.nameTf, ts, x.st.fg).apply { textSize = ts * u2 }; fit(tp1, title, w * .55f)
         val ip = tp(x, x.plexB, 12.5f, if (urgent) c("#241406") else if (x.st.light) c("#0B4D3B") else x.st.fg, false).apply { textSize = 12.5f * u2 }
-        val pw = pillW(ip, left); fit(ip, left, w * .4f)
+        fit(ip, left, w * .4f); val pw = pillW(ip, left)
+        // the title fitted to what the pill leaves, before it is stretched (1.0.3: they touched), and only the prayer's name
+        // stretched in a title of several words
+        val room = w - 2 * pad - pw - x.dp(8f)
+        val tp1 = tp(x, x.nameTf, ts, x.st.fg).apply { textSize = ts * u2 }; while (inkW(tp1, title) > room && tp1.textSize > 6f) tp1.textSize *= .96f
+        val pn = if (cw != null) x.d.name(cw.k) else title.substringAfterLast(' '); val pi = if (title != pn && pn.isNotEmpty()) title.indexOf(pn) else -1
         var y = (x.h - ch * u2) / 2 + ts * .8f * u2
-        // stretched, the title fills up to the pill
-        text(cv, x, kashName(x, tp1, title, w - 2 * pad - pw - x.dp(8f) - 2 * kSafe(x)), startX(x, pad), y, tp1)
+        text(cv, x, kashName(x, tp1, title, room - 2 * kSafe(x), if (pi >= 0) pi until pi + pn.length else null), startX(x, pad), y, tp1)
         pill(cv, x, left, endX(x, pad) + x.dir * pw / 2, y - ts * .3f * u2, ip, if (urgent) AMBER else if (x.st.light) c("#E3ECE6") else a(.16f, Color.WHITE))
         if (bar) {
             val bt = y + 14 * u2; val bh = 8 * u2; val l = pad; val r = w - pad
@@ -812,13 +912,14 @@ object WidgetArt {
      * as while waiting for the iqama), and is not dimmed: it is still running. Returns the bottom.
      */
     private fun prayerRows(cv: Canvas, x: X, keys: List<String>, top: Float, rowH: Float, exitH: Float, l: Float, r: Float, ts: Float): Float {
-        val tday = rowsDay(x); val nx = x.next; val cw = x.cur; val exK = if (exitH > 0f) exitKey(x, keys) else null
+        // the time we are in is not dimmed even without its exit line (1.0.3); the ones gone at 60%
+        val tday = rowsDay(x); val nx = x.next; val cw = x.cur; val curK = exitKey(x, keys); val exK = if (exitH > 0f) curK else null
         val inset = min(rowH * .5f, x.dp(12f)); var y = top
         for (k in keys) {
-            val on = k == nx?.k; val going = k == exK; val t = tday.optLong(k); val past = !on && !going && t <= x.now
+            val on = k == nx?.k; val going = k == exK; val t = tday.optLong(k); val past = !on && k != curK && t <= x.now
             val hh = rowH + if (going) exitH else 0f
             if (on) cv.drawRoundRect(RectF(l, y, r, y + hh), rowH / 2, rowH / 2, paint(if (x.st.light) GOLD_L else GOLD))
-            val fg = if (on) INK else x.st.fg; val al = if (past) 115 else 255; val sh = !on && x.st.shadow
+            val fg = if (on) INK else x.st.fg; val al = if (past) 153 else 255; val sh = !on && x.st.shadow
             val np = tp(x, if (on) x.plexB else x.plex, 1f, fg, sh).apply { textSize = ts; alpha = al }
             val cp = tp(x, x.plexB, 1f, fg, sh).apply { textSize = ts * 1.08f; alpha = al }
             val nm = x.d.name(k); val tm = x.d.clock(t)
@@ -866,7 +967,8 @@ object WidgetArt {
         while (inkW(np, n0) > room && np.textSize > 6f) np.textSize *= .97f
         val band = (b0 - t0) * np.textSize / 100f
         val free = max(0f, h - (need() - nameB) * u - band - rowX * keys.size)
-        val gTop = 10 * u + free * .2f; val gMid = 10 * u + free * (if (foot() > 0f) .3f else .4f); val gFoot = 8 * u + free * .3f
+        // the spare height 0.3 above, 0.4 in the middle, 0.3 below (1.0.3: without the foot the bottom margin was twice the top)
+        val gTop = 10 * u + free * (if (foot() > 0f) .2f else .3f); val gMid = 10 * u + free * (if (foot() > 0f) .3f else .4f); val gFoot = 8 * u + free * .3f
         var y = gTop
         val name = kashName(x, np, n0, room)
         np.getTextBounds(name, 0, name.length, hb)
@@ -1022,19 +1124,22 @@ object WidgetArt {
         val track = if (x.st.light) a(.14f, c("#0B4D3B")) else a(.2f, Color.WHITE)
         val cnt = if (inThird) (if (x.d.ar) "الآن · بقي " + x.d.dur(f - x.now) + " للفجر" else "Now · " + x.d.dur(f - x.now) + " to Fajr") else x.d.inTxt(third - x.now)
         if (isWide(x)) {
-            val u = x.u; val pad = 16 * u; val l = pad; val r = x.w - pad; val bw = r - l
+            // a taller card (the iPhone's medium one) a little larger, and the block in the middle of it (1.0.3: it stayed at the
+            // top with 57% of the card empty under it)
+            val u = x.u * (x.h / x.u / 86f).coerceIn(1f, 1.25f); val pad = 16 * x.u; val l = pad; val r = x.w - pad; val bw = r - l
+            val dy = (x.h - 57 * u) / 2 - 14 * u
             fun px(t: Long): Float { val q = ((t - m).toFloat() / max(1L, f - m)).coerceIn(0f, 1f); return if (x.rtl) r - bw * q else l + bw * q }
-            val tl = tp(x, x.nameTf, 15f, fg); val title = if (x.d.ar) "الثلث الأخير" else "Last third"
-            text(cv, x, title, startX(x, pad), 27 * u, tl)
-            text(cv, x, clk(x, third), startX(x, pad) - x.dir * (tl.measureText(title) + 8 * u), 27 * u, tp(x, x.plexB, 14f, fg))
-            if (x.style.has("count")) { val cp = tp(x, x.plex, 11.5f, if (inThird) gold else sub); fit(cp, cnt, bw * .45f); text(cv, x, cnt, endX(x, pad), 26 * u, cp, false) }
-            val bt = 41 * u; val bh = 8 * u
+            val tl = tp(x, x.nameTf, 15f, fg).apply { textSize = 15f * u }; val title = if (x.d.ar) "الثلث الأخير" else "Last third"
+            text(cv, x, title, startX(x, pad), 27 * u + dy, tl)
+            text(cv, x, clk(x, third), startX(x, pad) - x.dir * (tl.measureText(title) + 8 * u), 27 * u + dy, tp(x, x.plexB, 14f, fg).apply { textSize = 14f * u })
+            if (x.style.has("count")) { val cp = tp(x, x.plex, 11.5f, if (inThird) gold else sub).apply { textSize = 11.5f * u }; fit(cp, cnt, bw * .45f); text(cv, x, cnt, endX(x, pad), 26 * u + dy, cp, false) }
+            val bt = 41 * u + dy; val bh = 8 * u
             cv.drawRoundRect(RectF(l, bt, r, bt + bh), bh / 2, bh / 2, paint(track))
             val g0 = px(third); val g1 = px(f)
             cv.drawRoundRect(RectF(min(g0, g1), bt, max(g0, g1), bt + bh), bh / 2, bh / 2, paint(gold))
             if (x.style.has("mid")) { val mx = px(mid); cv.drawRect(mx - u, bt - 5 * u, mx + u, bt + bh + 5 * u, paint(a(.6f, fg))) }
             if (x.now in m..f) { val nx = px(x.now); cv.drawCircle(nx, bt + bh / 2, 9.5f * u, paint(a(.25f, fg))); cv.drawCircle(nx, bt + bh / 2, 7 * u, paint(if (x.st.light) c("#0B4D3B") else Color.WHITE)) }
-            val lp = tp(x, x.plex, 10f, sub); val ly = bt + bh + 19 * u
+            val lp = tp(x, x.plex, 10f, sub).apply { textSize = 10f * u }; val ly = bt + bh + 19 * u
             text(cv, x, x.d.name("maghrib") + " " + x.d.clock(m), startX(x, pad), ly, lp)
             text(cv, x, x.d.name("fajr") + " " + x.d.clock(f), endX(x, pad), ly, lp, false)
             if (x.style.has("mid")) center(cv, (if (x.d.ar) "منتصف الليل " else "Midnight ") + x.d.clock(mid), px(mid), ly, lp)

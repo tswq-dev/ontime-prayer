@@ -569,7 +569,9 @@ class RingActivity : Activity() {
         col.addView(tv(Exits.clock(now, r).replace(" ص", "").replace(" م", "").replace(" AM", "").replace(" PM", ""), 76f, f.name("kufi"), gold))
         // where the prayer stands, from the alarm's own anchor
         val k = a.optString("k", "fajr"); val anchor = a.optLong("_anchor", at - a.optLong("off") * 60_000L); val nm = PrayerAlarms.anchorName(this, k)
-        val gap = (anchor - now) / 60_000L
+        // in whole minutes as the clock above shows them (1.0.3): it rang at 5:05 and some seconds, and cutting the seconds
+        // said «بقي 19 دقيقة» for a Fajr at 5:25 under a title of «قبل الفجر بـ20 دقيقة»
+        val gap = Math.floorDiv(anchor, 60_000L) - Math.floorDiv(now, 60_000L)
         val where = when {
             a.optBoolean("_check") -> PrayerAlarms.name(this, a)
             k == "third" -> if (ar) "الثلث الأخير من الليل" else "The last third of the night"

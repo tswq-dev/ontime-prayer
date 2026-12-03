@@ -172,19 +172,24 @@ enum KArt {
     static let TATWEEL: Character = "\u{0640}"
     static let NONJOIN = Set("اأإآدذرزوؤةءى")
     static func isAr(_ ch: Character) -> Bool { guard let u = ch.unicodeScalars.first?.value, ch.unicodeScalars.count == 1 else { return false }; return u >= 0x0620 && u <= 0x064A }
-    static func stretch(_ p: APaint, _ s: String, _ target: CGFloat, _ level: Int = 7) -> String {
+    static func stretch(_ p: APaint, _ s: String, _ target: CGFloat, _ level: Int = 7, only: Range<Int>? = nil) -> String {
         let cs = Array(s)
-        let spots = cs.count < 2 ? [] : (0..<(cs.count - 1)).filter { i in let a = cs[i], b = cs[i + 1]
+        // [only]: the one word to stretch in a title of several («وقت العصر الاختياري»: «العصر»), 1.0.3
+        let r = only.map { max(0, $0.lowerBound)..<min(cs.count, $0.upperBound) } ?? 0..<cs.count
+        let spots = r.count < 2 ? [] : (r.lowerBound..<(r.upperBound - 1)).filter { i in let a = cs[i], b = cs[i + 1]
             return isAr(a) && isAr(b) && !NONJOIN.contains(a) && !(a == "ل" && "اأإآ".contains(b)) }
         let w0 = p.measureText(s)
         if spots.isEmpty || w0 >= target { return s }
         // a font whose kashida has no width (Aref Ruqaa) is left as it is, not filled with invisible ones
         if p.measureText(String(TATWEEL)) < 2 { return s }
-        // the user's level, 1 … 7: 7 fills the space up to the frame, never past it
-        let goal = w0 + (target - w0) * CGFloat(level.coerceIn(0, 7)) / 7
         // split between two joints, the first and the last after «ال»
-        var use = spots.filter { !(s.hasPrefix("ال") && $0 < 2) }; if use.isEmpty { use = spots }
+        let al = r.count >= 2 && cs[r.lowerBound] == "ا" && cs[r.lowerBound + 1] == "ل"
+        var use = spots.filter { !(al && $0 < r.lowerBound + 2) }; if use.isEmpty { use = spots }
         let at = use.count > 1 ? [use.first!, use.last!] : [use.first!]
+        // the user's level, 1 … 7, toward the frame; but never more than about a letter at each joint, at most 0.6 of the word
+        // (1.0.3: at 7 «المغرب» grew to 2.3 times its width and the word came apart)
+        let ww = p.measureText(String(cs[r]))
+        let goal = min(w0 + (target - w0) * CGFloat(level.coerceIn(0, 7)) / 7, w0 + ww * 0.3 * CGFloat(at.count))
         func build(_ n: Int) -> String { var sb = ""
             for i in cs.indices { sb.append(cs[i]); if let k = at.firstIndex(of: i) { sb += String(repeating: TATWEEL, count: k == 0 ? (n + at.count - 1) / at.count : n / at.count) } }
             return sb }
@@ -200,13 +205,20 @@ enum KArt {
         return adv + 2 * max(0, max(-CGFloat(b.left), CGFloat(b.right) - adv)) + (p.heavy ? p.textSize * 0.035 : 0)
     }
     /// The name stretched toward [room] px at the user's level, then a kashida taken off until it fits. Arabic only.
-    static func kashName(_ x: X, _ p: APaint, _ s: String, _ room: CGFloat) -> String {
+    static func kashName(_ x: X, _ p: APaint, _ s: String, _ room: CGFloat, only: Range<Int>? = nil) -> String {
         if !x.d.ar || x.style.kl <= 0 || room <= 0 { return s }
-        var out = Array(stretch(p, s, room - (inkW(p, s) - p.measureText(s)), x.style.kl)); let sc = Array(s)
+        var out = Array(stretch(p, s, room - (inkW(p, s) - p.measureText(s)), x.style.kl, only: only)); let sc = Array(s)
         while out.count > sc.count && inkW(p, String(out)) > room {
             let i = out.indices.first { $0 >= sc.count || out[$0] != sc[$0] } ?? out.count - 1; out.remove(at: i)
         }
         return out.count > sc.count && inkW(p, String(out)) <= room ? String(out) : s
+    }
+    /// How far to move lines (text, paint, baseline) so their ink, as one block, is centred on [cy] (1.0.3: the content of
+    /// several designs sat 13–17 px below the middle).
+    static func inkShift(_ ls: [(String, APaint, CGFloat)], _ cy: CGFloat) -> CGFloat {
+        var b = Rect(), t = CGFloat.greatestFiniteMagnitude, bt = -CGFloat.greatestFiniteMagnitude
+        for (s, p, y) in ls where !s.isEmpty { p.getTextBounds(s, 0, s.count, &b); t = min(t, y + CGFloat(b.top)); bt = max(bt, y + CGFloat(b.bottom)) }
+        return t > bt ? 0 : cy - (t + bt) / 2
     }
     /// The width of an ellipse centred at [cy] at the top or bottom of [s] on baseline [y], whichever is narrower.
     static func chord(_ p: APaint, _ s: String, _ y: CGFloat, _ cy: CGFloat, _ rx: CGFloat, _ ry: CGFloat) -> CGFloat {
@@ -455,11 +467,18 @@ enum KArt {
         let sub = joinDot(x.style.has("time") ? x.d.clock(nx.at) : "", x.style.has("count") ? x.d.count(nx, x.now) : "")
         let top = nx.iqAt > 0 ? (x.d.since ? (x.d.ar ? "منذ الأذان" : "since the adhan") : (x.d.ar ? "حتى الإقامة" : "until iqama"))
             : pv != nil ? x.d.name(pv!.k) + (x.rtl ? " ← " : " → ") + x.d.name(nx.k) : ""
-        if !top.isEmpty && x.style.has("prev") { center(cv, top, cx, cy - 18 * k, ap(tp(x, x.plex, 10.5, x.st.sub)) { $0.textSize = 10.5 * k }) }
-        let np = ap(tp(x, x.nameTf, 24, x.st.fg)) { $0.textSize = 24 * k }, ny = cy + (sub.isEmpty ? 16 : 9) * k, n0 = x.d.name(nx.k)
+        let showTop = !top.isEmpty && x.style.has("prev"), topP = ap(tp(x, x.plex, 10.5, x.st.sub)) { $0.textSize = 10.5 * k }
+        let np = ap(tp(x, x.nameTf, 24, x.st.fg)) { $0.textSize = 24 * k }, n0 = x.d.name(nx.k)
+        // the count in the text's colour (1.0.3: in the prayer's colour it could hardly be read on the sky)
+        let sp = ap(tp(x, x.plexB, 13, x.st.fg)) { $0.textSize = 13 * k }; fit(sp, sub, r * 1.5)
+        // the lines as one block in the middle of the ring, whichever are shown (1.0.3)
+        let ty = cy - 18 * k, ny0 = cy + (sub.isEmpty ? 16 : 9) * k, sy = cy + 28 * k
+        let dy = inkShift([(showTop ? top : "", topP, ty), (n0, np, ny0), (sub, sp, sy)], cy)
+        if showTop { center(cv, top, cx, ty + dy, topP) }
         // stretched, it stays inside the ring's inner edge, at the height of its letters
+        let ny = ny0 + dy
         center(cv, kashName(x, np, n0, chord(np, n0, ny, cy, r - sw / 2, r - sw / 2) - 2 * kSafe(x)), cx, ny, np)
-        if !sub.isEmpty { let p = ap(tp(x, x.plexB, 13, col)) { $0.textSize = 13 * k }; fit(p, sub, r * 1.5); center(cv, sub, cx, cy + 28 * k, p) }
+        if !sub.isEmpty { center(cv, sub, cx, sy + dy, sp) }
     }
     // ---------- 3. the day's orbit (4×2) ----------
     static func orbit(_ cv: ACanvas, _ x: X) {
@@ -520,6 +539,18 @@ enum KArt {
         if x.style.has("count") { lines.append((x.d.inTxt(nx, x.now), ap(tp(x, x.plex, 1, x.st.sub)) { $0.textSize = h * 0.15 })) }
         if x.style.has("hijri") { lines.append((hijriTxt(x), ap(tp(x, x.plex, 1, x.st.sub)) { $0.textSize = h * 0.13 })) }
         if x.style.has("exit") && x.cur != nil { lines.append((exitTxt(x), ap(tp(x, x.plex, 1, x.st.sub)) { $0.textSize = h * 0.13 })) }
+        if !lines.isEmpty && w / h < 1.6 {
+            // square (the iPhone's small one, 1.0.3: the name came out smaller than the time beside it): the name across the
+            // width, the lines under it, the block in the middle
+            let np = ap(tp(x, x.nameTf, 1, x.st.fg)) { $0.textSize = h * 0.34 }; var name = x.d.name(nx.k); let room = w - 2 * pad
+            fit(np, name, room); if x.style.kash { name = stretch(np, name, room * 0.97, x.style.kl) }
+            var nb = Rect(); np.getTextBounds(name, 0, name.count, &nb)
+            var ls: [(String, APaint, CGFloat)] = [(name, np, 0)]; var y = CGFloat(nb.bottom)
+            for (t, p) in lines { p.textSize *= 0.55; fit(p, t, room); y += p.textSize * 1.3; ls.append((t, p, y)) }
+            let dy = inkShift(ls, h / 2)
+            for (t, p, yy) in ls { center(cv, t, w / 2, yy + dy, p) }
+            return
+        }
         let colW = lines.isEmpty ? 0 : (lines.map { $0.1.measureText($0.0) }.max() ?? 0).coerceAtMost(w * 0.38)
         let room = w - 2 * pad - (lines.isEmpty ? 0 : colW + x.dp(18))
         let np = ap(tp(x, x.nameTf, 1, x.st.fg)) { $0.textSize = h * 0.62 }
@@ -594,11 +625,17 @@ enum KArt {
         if hasHead { fit(hp, hs, w - 2 * pad); hp.getTextBounds(hs, 0, hs.count, &hb); hTop = CGFloat(hb.top); hH = CGFloat(hb.bottom - hb.top) }
         let gH = 7 * u, gR = 6 * u, gI = 6 * u
         let rowH = subRow ? 52 * u : 40 * u, iqH = 28 * u
-        // the gold cell of the times row reaches past its text; it counts half its padding
-        let rowIn = 3.5 * u
-        let below = [showT ? rowH - 2 * rowIn : nil, hasIq ? iqH : nil].compactMap { $0 }
-        let fixed = (hasHead ? hH + gH : 0) + below.reduce(0, +) + (below.count > 1 ? gI - rowIn : 0) + (hasCount && !below.isEmpty ? gR - rowIn : 0)
+        // the gold cell is a whole box (1.0.3): 6u from the title above it and from the iqama strip under it (its padding was
+        // taken off twice, so it touched both)
         let margin = max(8 * u, kSafe(x))
+        // the five prayers; sunrise and Duha only if the user adds them
+        let keys = ["fajr"] + (rows.contains("sunrise") ? ["sunrise"] : []) + (rows.contains("duha") ? ["duha"] : []) + ["dhuhr", "asr", "maghrib", "isha"]
+        // tall (the iPhone's large one, 1.0.3: one row in a tall card left 80% of it empty): the times as rows, as in the column
+        let tall = showT && x.h / x.w > 0.8
+        let exitH: CGFloat = tall && rows.contains("exit") && exitKey(x, keys) != nil ? 15 * u : 0
+        let rH: CGFloat = !tall ? 0 : ((x.h - 2 * margin - (hasHead ? hH + gH : 0) - (hasIq ? iqH + gI : 0) - (hasCount ? 26 * u + gR : 0) - exitH) / CGFloat(keys.count)).coerceIn(20 * u, 30 * u)
+        let below = [showT ? (tall ? rH * CGFloat(keys.count) + exitH : rowH) : nil, hasIq ? iqH : nil].compactMap { $0 }
+        let fixed = (hasHead ? hH + gH : 0) + below.reduce(0, +) + (below.count > 1 ? gI : 0) + (hasCount && !below.isEmpty ? gR : 0)
         // the headline: the name sized by the five names' ink (one size for every prayer, so it doesn't jump)
         var bandH: CGFloat = 0; let np = tp(x, x.nameTf, 22, x.st.fg); var t0: CGFloat = 0, b0: CGFloat = 0
         let cp = tp(x, x.plexB, 21, x.st.light ? c("#0B4D3B") : x.st.acc)
@@ -637,33 +674,75 @@ enum KArt {
             while (base + CGFloat(hb.top) < y - 2 * u || base + CGFloat(hb.bottom) > y + bandH + 2 * u) && cp.textSize > 6 { cp.textSize *= 0.95; cp.getTextBounds(inS, 0, inS.count, &hb) }
             text(cv, x, name, startX(x, ps), base, np)
             text(cv, x, inS, endX(x, pad), base, cp, false)
-            y += bandH + (!below.isEmpty ? gR - rowIn : 0)
+            y += bandH + (!below.isEmpty ? gR : 0)
         }
-        if showT {
-            y -= rowIn
-            // the five prayers; sunrise and Duha only if the user adds them
-            let keys = ["fajr"] + (rows.contains("sunrise") ? ["sunrise"] : []) + (rows.contains("duha") ? ["duha"] : []) + ["dhuhr", "asr", "maghrib", "isha"]
+        if tall {
+            y = prayerRows(cv, x, keys, y, rH, exitH, 8 * u, w - 8 * u, min(13.5 * u, rH * 0.5))
+            if hasIq { y += gI }
+        } else if showT {
             let n = keys.count, cw = (w - 16 * u) / CGFloat(n)
             let ex = tday.optJSONObject("ex")
+            // the time we are in is still running: not dimmed like the ones gone (1.0.3)
+            let curK: String? = x.cur.flatMap { c in keys.contains(c.k) && tt(c.k) == c.start ? c.k : nil }
+            // one size for each line across the row (1.0.3): the smallest that fits, so «12:07» is not smaller than the rest;
+            // inside the gold cell 4u clear on each side
+            func inner(_ on: Bool) -> CGFloat { on ? cw - 10 * u : cw - 4 * u }
+            let pre = x.d.ar ? "حتى " : "to "
+            let p1 = ap(tp(x, x.plex, 11, x.st.fg)) { $0.textSize = 11 * u }
+            let p2 = ap(tp(x, x.plexB, 14, x.st.fg)) { $0.textSize = 14 * u }
+            for key in keys { fit(p1, x.d.name(key), inner(key == nx.k)); fit(p2, x.d.clock(tt(key)), inner(key == nx.k)) }
+            let pc = ap(tp(x, x.plexB, 15, INK)) { $0.textSize = min(15 * u, p2.textSize * 15 / 14) }
+            fit(pc, x.d.clock(tt(nx.k)), inner(true)); let cellT = pc.textSize
+            // the third line: «حتى 6:50» (the end of each time), or the countdown in the cell without the headline
+            let cnt = keys.map { $0 == nx.k && !hasCount }
+            var subs: [String] = keys.enumerated().map { (i, key) in
+                if cnt[i] { return x.d.inTxt(nx, x.now) }
+                if !rows.contains("exit") { return "" }
+                if let arr = ex?.optJSONArray(key), let f = arr.first.flatMap({ J($0) }) { return pre + x.d.clock(f.optLong("at")) }
+                return "" }
+            let p3 = ap(tp(x, x.plexB, 9.5, x.st.fg)) { $0.textSize = 9.5 * u }
+            func fitSubs() { p3.textSize = 9.5 * u; for (i, key) in keys.enumerated() where !cnt[i] { fit(p3, subs[i], inner(key == nx.k) - 2 * u) } }
+            fitSubs()
+            // narrow (6–7 columns): rather than under 9dp, the other columns show the time alone, without «حتى»
+            if p3.textSize < x.dp(9) {
+                subs = subs.enumerated().map { (i, s) in keys[i] != nx.k && keys[i] != curK && s.hasPrefix(pre) ? String(s.dropFirst(pre.count)) : s }
+                fitSubs()
+            }
+            // ---- the lines spread through the cell by their ink (1.0.3): the same gap between them, a little more above and
+            // below; each line measured once for the row, so the baselines are the same in every column
+            var ib = Rect()
+            func ink(_ p: APaint, _ ss: [String]) -> (CGFloat, CGFloat) {
+                var t = CGFloat.greatestFiniteMagnitude, b = -CGFloat.greatestFiniteMagnitude
+                for q in ss where !q.isEmpty { p.getTextBounds(q, 0, q.count, &ib); t = min(t, CGFloat(ib.top)); b = max(b, CGFloat(ib.bottom)) }
+                return t > b ? (0, 0) : (t, b) }
+            let (nT, nB) = ink(p1, keys.map { x.d.name($0) })
+            let (tT, tB) = ink(p2, keys.map { x.d.clock(tt($0)) })
+            let (sT, sB) = subRow ? ink(p3, subs.enumerated().filter { !cnt[$0.offset] }.map { $0.element } + [pre + x.d.digits("12:59")]) : (0, 0)
+            let lines: CGFloat = subRow ? 3 : 2
+            let gap = max(0, (rowH - (nB - nT) - (tB - tT) - (sB - sT)) / (lines - 1 + 2 * 1.15))
+            let nBase = y + gap * 1.15 - nT
+            let tMid = y + gap * 1.15 + (nB - nT) + gap + (tB - tT) / 2
+            let sMid = tMid + (tB - tT) / 2 + gap + (sB - sT) / 2
             for (i, key) in keys.enumerated() {
                 let col = x.rtl ? i : n - 1 - i, left = w - 8 * u - CGFloat(col + 1) * cw, ccx = left + cw / 2
-                let on = key == nx.k, past = !on && tt(key) <= x.now
+                let on = key == nx.k, going = !on && key == curK, past = !on && !going && tt(key) <= x.now
                 if on { cv.drawRoundRect(RectF(left + 1 * u, y, left + cw - 1 * u, y + rowH), 14 * u, 14 * u, paint(x.st.light ? GOLD_L : GOLD)) }
-                let fg = on ? INK : x.st.fg, alpha = past ? 115 : 255
-                let p1 = ap(tp(x, x.plex, 11, fg, !on && x.st.shadow)) { $0.textSize = 11 * u; $0.alpha = alpha }
-                let p2 = ap(tp(x, x.plexB, on ? 16 : 14, fg, !on && x.st.shadow)) { $0.textSize = (on ? 16 : 14) * u; $0.alpha = alpha }
-                fit(p2, x.d.clock(tt(key)), cw - 4 * u); fit(p1, x.d.name(key), cw - 4 * u)
-                center(cv, x.d.name(key), ccx, y + 15 * u, p1)
-                center(cv, x.d.clock(tt(key)), ccx, y + 33 * u, p2)
-                if rows.contains("exit") || (on && !hasCount) {
-                    var sub = ""
-                    if on && !hasCount { sub = x.d.inTxt(nx, x.now) }
-                    else if let arr = ex?.optJSONArray(key), let f = arr.first.flatMap({ J($0) }) { sub = (x.d.ar ? "حتى " : "to ") + x.d.clock(f.optLong("at")) }
-                    let p3 = ap(tp(x, on ? x.plexB : x.plex, 9.5, fg, !on && x.st.shadow)) { $0.textSize = 9.5 * u; $0.alpha = on ? 255 : past ? 90 : 180 }
-                    fit(p3, sub, cw - 6 * u); center(cv, sub, ccx, y + 47 * u, p3)
+                // the ones gone at 60%, the rest at full strength
+                let fg = on ? INK : x.st.fg, alpha = past ? 153 : 255, sh = !on && x.st.shadow
+                let q1 = ap(tp(x, x.plex, 11, fg, sh)) { $0.textSize = p1.textSize; $0.alpha = alpha }
+                let q2 = ap(tp(x, x.plexB, 14, fg, sh)) { $0.textSize = on ? cellT : p2.textSize; $0.alpha = alpha }
+                let nm = x.d.name(key), tm = x.d.clock(tt(key))
+                center(cv, nm, ccx, nBase, q1)
+                q2.getTextBounds(tm, 0, tm.count, &ib); center(cv, tm, ccx, tMid - CGFloat(ib.top + ib.bottom) / 2, q2)
+                let sub = subs[i]
+                if !sub.isEmpty {
+                    let q3 = ap(tp(x, on ? x.plexB : x.plex, 9.5, fg, sh)) { $0.textSize = p3.textSize; $0.alpha = on ? 255 : past ? 110 : going ? 215 : 180 }
+                    // the countdown in the cell: shortened to its own room, in the middle of the line
+                    if cnt[i] { q3.textSize = 9.5 * u; fit(q3, sub, inner(true)) }
+                    q3.getTextBounds(sub, 0, sub.count, &ib); center(cv, sub, ccx, sMid - CGFloat(ib.top + ib.bottom) / 2, q3)
                 }
             }
-            y += rowH - rowIn + (hasIq ? gI - rowIn : 0)
+            y += rowH + (hasIq ? gI : 0)
         }
         if hasIq {
             let iq = nx.at + x.d.iqMin(nx.k) * 60_000
@@ -700,8 +779,13 @@ enum KArt {
         var l2: [(String, APaint)] = []
         if x.style.has("time") { l2.append((x.d.clock(nx.at), ap(tp(x, x.plex, 12, x.st.fg)) { $0.textSize = 12 * k })) }
         if x.style.has("count") { l2.append((x.d.count(nx, x.now), ap(tp(x, x.plex, 10.5, x.st.sub)) { $0.textSize = 10.5 * k })) }
-        var y = cy + (l2.isEmpty ? 7 : l2.count == 1 ? 4 : 2) * k
+        let y0 = cy + (l2.isEmpty ? 7 : l2.count == 1 ? 4 : 2) * k
         let np = ap(tp(x, x.nameTf, 17, x.st.fg)) { $0.textSize = 17 * k }, n0 = x.d.name(nx.k)
+        // the text-format count fitted inside the dial (1.0.3: «ساعة و24 دقيقة» passed its inner edge)
+        for (i, (t, p)) in l2.enumerated() { fit(p, t, chord(p, t, y0 + 14 * k * CGFloat(i + 1), cy, ri, ri) - 2 * x.dp(4)) }
+        // the lines as one block in the middle of the dial (1.0.3)
+        let dy = inkShift([(n0, np, y0)] + l2.enumerated().map { ($0.element.0, $0.element.1, y0 + 14 * k * CGFloat($0.offset + 1)) }, cy)
+        var y = y0 + dy
         // stretched, it stays inside the dial's inner edge, at the height of its letters
         center(cv, kashName(x, np, n0, chord(np, n0, y, cy, ri, ri) - 2 * kSafe(x)), cx, y, np)
         for (t, p) in l2 { y += 14 * k; center(cv, t, cx, y, p) }
@@ -709,45 +793,72 @@ enum KArt {
 
     static func moonW(_ cv: ACanvas, _ x: X) {
         card(cv, x); let s = min(x.w, x.h), k = s / 150, pad = 14 * k, dd = x.day
-        let big = ap(tp(x, x.plexB, 26, x.st.fg)) { $0.textSize = 26 * k }
-        text(cv, x, x.d.digits(dd.optString("hd")), startX(x, pad), pad + 24 * k, big)
-        text(cv, x, dd.optString("hm"), startX(x, pad), pad + 40 * k, ap(tp(x, x.plex, 11, x.st.sub)) { $0.textSize = 11 * k })
-        moon(cv, x, endX(x, pad) + x.dir * 23 * k, pad + 23 * k, 21 * k)
-        text(cv, x, (x.style.has("wd") ? dd.optString("wd") + " · " : "") + x.d.digits(dd.optString("hy")), startX(x, pad), pad + 72 * k, ap(tp(x, x.plex, 11, x.st.sub)) { $0.textSize = 11 * k })
         // made tall, the empty middle takes today's five prayers as compact column rows, once each row gets 19 dp
         let nx = x.next, foot = x.style.has("next") && nx != nil
         let midTop = pad + 82 * k, midBot = foot ? x.h - pad - 38 * k : x.h - pad
-        let rh = min((midBot - midTop) / 5, 28 * k)
-        if rh >= x.dp(19) { _ = prayerRows(cv, x, KData.PRAY, midTop + (midBot - midTop - 5 * rh) / 2, rh, 0, pad * 0.55, x.w - pad * 0.55, min(rh * 0.48, 12.5 * k)) }
+        let rh = min((midBot - midTop) / 5, 28 * k), rows = rh >= x.dp(19)
+        // without the rows, the date and the foot come together in the middle (1.0.3: a tall one had a hole in it, and without
+        // the foot the bottom 40% was empty)
+        let dy: CGFloat = rows ? 0 : max(0, (x.h - 73 * k - (foot ? 39 * k : 0)) / 2 - pad - 2 * k)
+        let big = ap(tp(x, x.plexB, 26, x.st.fg)) { $0.textSize = 26 * k }
+        text(cv, x, x.d.digits(dd.optString("hd")), startX(x, pad), pad + dy + 24 * k, big)
+        text(cv, x, dd.optString("hm"), startX(x, pad), pad + dy + 40 * k, ap(tp(x, x.plex, 11, x.st.sub)) { $0.textSize = 11 * k })
+        moon(cv, x, endX(x, pad) + x.dir * 23 * k, pad + dy + 23 * k, 21 * k)
+        text(cv, x, (x.style.has("wd") ? dd.optString("wd") + " · " : "") + x.d.digits(dd.optString("hy")), startX(x, pad), pad + dy + 72 * k, ap(tp(x, x.plex, 11, x.st.sub)) { $0.textSize = 11 * k })
+        if rows { _ = prayerRows(cv, x, KData.PRAY, midTop + (midBot - midTop - 5 * rh) / 2, rh, 0, pad * 0.55, x.w - pad * 0.55, min(rh * 0.48, 12.5 * k)) }
         guard let n = nx, foot else { return }
-        cv.drawLine(pad, x.h - pad - 30 * k, x.w - pad, x.h - pad - 30 * k, ap(paint(x.st.line)) { $0.strokeWidth = x.dp(1) })
-        text(cv, x, x.d.name(n.k), startX(x, pad), x.h - pad - 8 * k, ap(tp(x, x.nameTf, 16, x.st.fg)) { $0.textSize = 16 * k })
-        text(cv, x, x.d.clock(n.at), endX(x, pad), x.h - pad - 8 * k, ap(tp(x, x.plex, 12, x.st.fg)) { $0.textSize = 12 * k }, false)
+        let fl = rows ? x.h - pad - 30 * k : pad + dy + 87 * k
+        cv.drawLine(pad, fl, x.w - pad, fl, ap(paint(x.st.line)) { $0.strokeWidth = x.dp(1) })
+        text(cv, x, x.d.name(n.k), startX(x, pad), fl + 22 * k, ap(tp(x, x.nameTf, 16, x.st.fg)) { $0.textSize = 16 * k })
+        text(cv, x, x.d.clock(n.at), endX(x, pad), fl + 22 * k, ap(tp(x, x.plex, 12, x.st.fg)) { $0.textSize = 12 * k }, false)
     }
 
     // ---------- 7. the day ribbon (4×1) ----------
     static func ribbon(_ cv: ACanvas, _ x: X) {
         card(cv, x); guard let nx = x.next else { return }; let w = x.w, pad = x.dp(14)
         let k = min(1.2, x.h / x.u / 96), u = x.u * k
-        let np = ap(tp(x, x.nameTf, 16, x.st.fg)) { $0.textSize = 16 * u }
-        text(cv, x, x.d.name(nx.k) + " " + x.d.clock(nx.at), startX(x, pad), 24 * u, np)
-        if x.style.has("count") { text(cv, x, x.d.inTxt(nx, x.now), endX(x, pad), 24 * u, ap(tp(x, x.plex, 12, x.st.sub)) { $0.textSize = 12 * u }, false) }
-        let top = x.style.has("labels") ? 34 * u : 40 * u, bh = 18 * u, l = pad, r = w - pad, bw = r - l
+        let np = ap(tp(x, x.nameTf, 16, x.st.fg)) { $0.textSize = 16 * u }, head = x.d.name(nx.k) + " " + x.d.clock(nx.at)
+        let cp = ap(tp(x, x.plex, 12, x.st.sub)) { $0.textSize = 12 * u }, cnt = x.style.has("count") ? x.d.inTxt(nx, x.now) : ""
+        let labels = x.style.has("labels"), top0 = labels ? 34 * u : 40 * u, bh = 18 * u, l = pad, r = w - pad, bw = r - l
         let midnight = x.now - KData.minuteOfDay(x.now) * 60_000
         func xAt(_ t: Int) -> CGFloat { let f = (CGFloat(t - midnight) / 60_000 / 1440).coerceIn(0, 1); return x.rtl ? r - bw * f : l + bw * f }
+        // the labels on two lines by the room each really takes (1.0.3: by turns, «العصر» and «العشاء» touched): on the first
+        // line if it clears the last one there by 8dp, else on the second, else the time alone, else none
+        let lp = ap(tp(x, x.plex, 9.5, x.st.sub)) { $0.textSize = 9.5 * u }, lb = ap(tp(x, x.plexB, 9.5, x.st.fg)) { $0.textSize = 9.5 * u }
+        var placed: [(String, Int, String)] = []   // the text, its line (0 or 1), its prayer
+        if labels {
+            var edge: [CGFloat?] = [nil, nil]; let g = x.dp(8)
+            for key in KData.PRAY {
+                let on = key == nx.k, p = on ? lb : lp, t = on ? nx.at : x.t(key), xx = xAt(t)
+                let full = x.d.name(key) + " " + x.d.clock(t), short = x.d.clock(t)
+                func fits(_ line: Int, _ s: String) -> Bool {
+                    let hw = p.measureText(s) / 2
+                    if xx - hw < x.dp(4) || xx + hw > w - x.dp(4) { return false }
+                    guard let e = edge[line] else { return true }
+                    return x.rtl ? xx + hw <= e - g : xx - hw >= e + g
+                }
+                guard let pick = [(0, full), (1, full), (0, short), (1, short)].first(where: { fits($0.0, $0.1) }) else { continue }
+                let hw = p.measureText(pick.1) / 2; edge[pick.0] = x.rtl ? xx - hw : xx + hw
+                placed.append((pick.1, pick.0, key))
+            }
+        }
+        let lines = placed.contains { $0.1 == 1 } ? 2 : placed.isEmpty ? 0 : 1
+        // the block in the middle of the height, labels or none (1.0.3: without them it stayed at the top)
+        var hb = Rect(); np.getTextBounds(head, 0, head.count, &hb)
+        let bTop = 24 * u + CGFloat(hb.top), bBot = top0 + bh + (lines == 2 ? 30 * u : lines == 1 ? 17 * u : 3 * u)
+        let dy = (x.h - (bBot - bTop)) / 2 - bTop
+        text(cv, x, head, startX(x, pad), 24 * u + dy, np)
+        if !cnt.isEmpty { text(cv, x, cnt, endX(x, pad), 24 * u + dy, cp, false) }
+        let top = top0 + dy
         var keys: [(CGFloat, AInt)] = []
         for kk in skyKeys(x) { let f = CGFloat(kk.0 - midnight) / 60_000 / 1440; if f >= 0 && f <= 1 { keys.append((f, mix(kk.1, kk.2, 0.55))) } }
         let night = c("#0E152C")
         let pos: [CGFloat] = [0] + keys.map { $0.0 } + [1], cols: [AInt] = [night] + keys.map { $0.1 } + [night]
         let grad = x.rtl ? ALinear(r, 0, l, 0, cols, pos) : ALinear(l, 0, r, 0, cols, pos)
         cv.drawRoundRect(RectF(l, top, r, top + bh), bh / 2, bh / 2, ap(paint()) { $0.shader = grad })
-        let lp = ap(tp(x, x.plex, 9.5, x.st.sub)) { $0.textSize = 9.5 * u }
-        for (i, key) in KData.PRAY.enumerated() {
-            let xx = xAt(x.t(key)); cv.drawRect(xx - u, top - 3 * u, xx + u, top + bh + 3 * u, paint(a(0.75, AColor.WHITE)))
-            if !x.style.has("labels") { continue }
-            let on = key == nx.k; lp.typeface = on ? x.plexB : x.plex; lp.color = on ? x.st.fg : x.st.sub
-            center(cv, x.d.name(key) + " " + x.d.clock(on ? nx.at : x.t(key)), xx, top + bh + (i % 2 == 0 ? 14 : 27) * u, lp)
-        }
+        for key in KData.PRAY { let xx = xAt(x.t(key)); cv.drawRect(xx - u, top - 3 * u, xx + u, top + bh + 3 * u, paint(a(0.75, AColor.WHITE))) }
+        for (t, line, key) in placed { let on = key == nx.k
+            center(cv, t, xAt(on ? nx.at : x.t(key)), top + bh + (line == 0 ? 14 : 27) * u, on ? lb : lp) }
         let nxp = xAt(x.now)
         cv.drawCircle(nxp, top + bh / 2, 7 * u, paint(AColor.WHITE)); cv.drawCircle(nxp, top + bh / 2, 7 * u, ap(paint(x.st.light ? c("#0B4D3B") : x.st.acc)) { $0.style = .STROKE; $0.strokeWidth = 3 * u })
     }
@@ -778,12 +889,17 @@ enum KArt {
         let ts: CGFloat = bar ? 17 : 21, ss: CGFloat = bar ? 11 : 12.5
         let ch = ts * 0.8 + (bar ? 22 : 0) + (sub ? 14 + ss * 0.8 : 0)
         let k2 = min(1.8, (x.h / x.u - 24) / ch, x.w / x.u / 220).coerceAtLeast(0.6), u2 = x.u * k2
-        let tp1 = ap(tp(x, x.nameTf, ts, x.st.fg)) { $0.textSize = ts * u2 }; fit(tp1, title, w * 0.55)
         let ip = ap(tp(x, x.plexB, 12.5, urgent ? c("#241406") : x.st.light ? c("#0B4D3B") : x.st.fg, false)) { $0.textSize = 12.5 * u2 }
-        let pw = pillW(ip, left); fit(ip, left, w * 0.4)
+        fit(ip, left, w * 0.4); let pw = pillW(ip, left)
+        // the title fitted to what the pill leaves, before it is stretched (1.0.3: they touched), and only the prayer's name
+        // stretched in a title of several words
+        let room = w - 2 * pad - pw - x.dp(8)
+        let tp1 = ap(tp(x, x.nameTf, ts, x.st.fg)) { $0.textSize = ts * u2 }; while inkW(tp1, title) > room && tp1.textSize > 6 { tp1.textSize *= 0.96 }
+        let pn = cw.map { x.d.name($0.k) } ?? String(title.split(separator: " ").last ?? "")
+        var only: Range<Int>? = nil
+        if title != pn, !pn.isEmpty, let rg = title.range(of: pn) { let i = title.distance(from: title.startIndex, to: rg.lowerBound); only = i..<(i + pn.count) }
         var y = (x.h - ch * u2) / 2 + ts * 0.8 * u2
-        // stretched, the title fills up to the pill
-        text(cv, x, kashName(x, tp1, title, w - 2 * pad - pw - x.dp(8) - 2 * kSafe(x)), startX(x, pad), y, tp1)
+        text(cv, x, kashName(x, tp1, title, room - 2 * kSafe(x), only: only), startX(x, pad), y, tp1)
         pill(cv, x, left, endX(x, pad) + x.dir * pw / 2, y - ts * 0.3 * u2, ip, urgent ? AMBER : x.st.light ? c("#E3ECE6") : a(0.16, AColor.WHITE))
         if bar {
             let bt = y + 14 * u2, bh = 8 * u2, l = pad, r = w - pad
@@ -855,13 +971,14 @@ enum KArt {
     /// Prayer rows between [l] and [r]: the name at the start, the time at the end, the next one on a gold pill, the ones gone dimmed.
     /// With [exitH] > 0 the time we are in gets a second line «حتى 6:50» under its name. Returns the bottom.
     static func prayerRows(_ cv: ACanvas, _ x: X, _ keys: [String], _ top: CGFloat, _ rowH: CGFloat, _ exitH: CGFloat, _ l: CGFloat, _ r: CGFloat, _ ts: CGFloat) -> CGFloat {
-        let tday = rowsDay(x), nx = x.next, cw = x.cur, exK = exitH > 0 ? exitKey(x, keys) : nil
+        // the time we are in is not dimmed even without its exit line (1.0.3); the ones gone at 60%
+        let tday = rowsDay(x), nx = x.next, cw = x.cur, curK = exitKey(x, keys), exK = exitH > 0 ? curK : nil
         let inset = min(rowH * 0.5, x.dp(12)); var y = top
         for k in keys {
-            let on = k == nx?.k, going = k == exK, t = tday.optLong(k), past = !on && !going && t <= x.now
+            let on = k == nx?.k, going = k == exK, t = tday.optLong(k), past = !on && k != curK && t <= x.now
             let hh = rowH + (going ? exitH : 0)
             if on { cv.drawRoundRect(RectF(l, y, r, y + hh), rowH / 2, rowH / 2, paint(x.st.light ? GOLD_L : GOLD)) }
-            let fg = on ? INK : x.st.fg, al = past ? 115 : 255, sh = !on && x.st.shadow
+            let fg = on ? INK : x.st.fg, al = past ? 153 : 255, sh = !on && x.st.shadow
             let np = ap(tp(x, on ? x.plexB : x.plex, 1, fg, sh)) { $0.textSize = ts; $0.alpha = al }
             let cp = ap(tp(x, x.plexB, 1, fg, sh)) { $0.textSize = ts * 1.08; $0.alpha = al }
             let nm = x.d.name(k), tm = x.d.clock(t)
@@ -910,7 +1027,8 @@ enum KArt {
         while inkW(np, n0) > room && np.textSize > 6 { np.textSize *= 0.97 }
         let band = (b0 - t0) * np.textSize / 100
         let free = max(0, h - (need() - nameB) * u - band - rowX * CGFloat(keys.count))
-        let gTop = 10 * u + free * 0.2, gMid = 10 * u + free * (foot() > 0 ? 0.3 : 0.4), gFoot = 8 * u + free * 0.3
+        // the spare height 0.3 above, 0.4 in the middle, 0.3 below (1.0.3: without the foot the bottom margin was twice the top)
+        let gTop = 10 * u + free * (foot() > 0 ? 0.2 : 0.3), gMid = 10 * u + free * (foot() > 0 ? 0.3 : 0.4), gFoot = 8 * u + free * 0.3
         var y = gTop
         let name = kashName(x, np, n0, room)
         np.getTextBounds(name, 0, name.count, &hb)
@@ -1069,19 +1187,22 @@ enum KArt {
         let track = x.st.light ? a(0.14, c("#0B4D3B")) : a(0.2, AColor.WHITE)
         let cnt = inThird ? (x.d.ar ? "الآن · بقي " + x.d.dur(f - x.now) + " للفجر" : "Now · " + x.d.dur(f - x.now) + " to Fajr") : x.d.inTxt(third - x.now)
         if isWide(x) {
-            let u = x.u, pad = 16 * u, l = pad, r = x.w - pad, bw = r - l
+            // a taller card (the iPhone's medium one) a little larger, and the block in the middle of it (1.0.3: it stayed at the
+            // top with 57% of the card empty under it)
+            let u = x.u * (x.h / x.u / 86).coerceIn(1, 1.25), pad = 16 * x.u, l = pad, r = x.w - pad, bw = r - l
+            let dy = (x.h - 57 * u) / 2 - 14 * u
             func px(_ t: Int) -> CGFloat { let q = (CGFloat(t - m) / CGFloat(max(1, f - m))).coerceIn(0, 1); return x.rtl ? r - bw * q : l + bw * q }
-            let tl = tp(x, x.nameTf, 15, fg), title = x.d.ar ? "الثلث الأخير" : "Last third"
-            text(cv, x, title, startX(x, pad), 27 * u, tl)
-            text(cv, x, clk(x, third), startX(x, pad) - x.dir * (tl.measureText(title) + 8 * u), 27 * u, tp(x, x.plexB, 14, fg))
-            if x.style.has("count") { let cp = tp(x, x.plex, 11.5, inThird ? gold : sub); fit(cp, cnt, bw * 0.45); text(cv, x, cnt, endX(x, pad), 26 * u, cp, false) }
-            let bt = 41 * u, bh = 8 * u
+            let tl = ap(tp(x, x.nameTf, 15, fg)) { $0.textSize = 15 * u }, title = x.d.ar ? "الثلث الأخير" : "Last third"
+            text(cv, x, title, startX(x, pad), 27 * u + dy, tl)
+            text(cv, x, clk(x, third), startX(x, pad) - x.dir * (tl.measureText(title) + 8 * u), 27 * u + dy, ap(tp(x, x.plexB, 14, fg)) { $0.textSize = 14 * u })
+            if x.style.has("count") { let cp = ap(tp(x, x.plex, 11.5, inThird ? gold : sub)) { $0.textSize = 11.5 * u }; fit(cp, cnt, bw * 0.45); text(cv, x, cnt, endX(x, pad), 26 * u + dy, cp, false) }
+            let bt = 41 * u + dy, bh = 8 * u
             cv.drawRoundRect(RectF(l, bt, r, bt + bh), bh / 2, bh / 2, paint(track))
             let g0 = px(third), g1 = px(f)
             cv.drawRoundRect(RectF(min(g0, g1), bt, max(g0, g1), bt + bh), bh / 2, bh / 2, paint(gold))
             if x.style.has("mid") { let mx = px(mid); cv.drawRect(mx - u, bt - 5 * u, mx + u, bt + bh + 5 * u, paint(a(0.6, fg))) }
             if x.now >= m && x.now <= f { let nx = px(x.now); cv.drawCircle(nx, bt + bh / 2, 9.5 * u, paint(a(0.25, fg))); cv.drawCircle(nx, bt + bh / 2, 7 * u, paint(x.st.light ? c("#0B4D3B") : AColor.WHITE)) }
-            let lp = tp(x, x.plex, 10, sub), ly = bt + bh + 19 * u
+            let lp = ap(tp(x, x.plex, 10, sub)) { $0.textSize = 10 * u }, ly = bt + bh + 19 * u
             text(cv, x, x.d.name("maghrib") + " " + x.d.clock(m), startX(x, pad), ly, lp)
             text(cv, x, x.d.name("fajr") + " " + x.d.clock(f), endX(x, pad), ly, lp, false)
             if x.style.has("mid") { center(cv, (x.d.ar ? "منتصف الليل " : "Midnight ") + x.d.clock(mid), px(mid), ly, lp) }

@@ -42,6 +42,7 @@ final class KData {
         days = (o.optJSONArray("days") ?? []).compactMap { J($0) }
         fri = o.optInt("fri", 1) == 1
         since = o.optString("ia") == "since"
+        sinceMin = since ? o.optInt("sh", 0) : 0
         switch J(j).optString("count") { case "hms", "hmc": appCf = "clock"; case "m": appCf = "m"; case "text": appCf = "text"; default: appCf = "hm" }
     }
     static func load(_ data: Data?) -> KData? {
@@ -53,11 +54,15 @@ final class KData {
     let fri: Bool
     /// After the adhan: the iqama countdown ("iq") or the time since the adhan ("since").
     let since: Bool
+    /// With the time since the adhan: how many minutes it stays, then the next prayer (1.0.3); 0 = to the iqama.
+    let sinceMin: Int
     /// Set before drawing: the day whose dhuhr the widget is about (today until asr, then tomorrow).
     var dhuhrDay = 0
     func isFri(_ ms: Int) -> Bool { KData.cal().component(.weekday, from: KData.date(ms)) == 6 }
     func name(_ k: String) -> String { k == "dhuhr" && fri && dhuhrDay > 0 && isFri(dhuhrDay) ? (ar ? "الجمعة" : "Jumuah") : names.optString(k, k) }
     func iqMin(_ k: String) -> Int { iq.optInt(k, 20) }
+    /// Where the wait after [k]'s adhan at [at] ends: its iqama, or the minutes the user picked for the time since it.
+    func holdEnd(_ k: String, _ at: Int) -> Int { at + (sinceMin > 0 ? sinceMin : iqMin(k)) * 60_000 }
 
     /// The day (local date) that contains [now]; nil when the pushed month has run out.
     func day(_ now: Int, _ offset: Int = 0) -> J? {
@@ -73,7 +78,7 @@ final class KData {
         if o.optInt("iqc", 1) == 1, let p = prev(now) {
             // no iqama wait on Friday's dhuhr: it follows the khutbah
             if p.k == "dhuhr" && fri && isFri(p.at) { return next(now) }
-            let iqt = p.at + iqMin(p.k) * 60_000; if now < iqt { return Ev(k: p.k, at: p.at, iqAt: iqt) }
+            let iqt = holdEnd(p.k, p.at); if now < iqt { return Ev(k: p.k, at: p.at, iqAt: iqt) }
         }
         return next(now)
     }
@@ -126,7 +131,7 @@ final class KData {
     /// the end of its time; before its time, to it.
     func actCount(_ a: Act, _ now: Int) -> String {
         guard let w = a.win else { return inTxt(a.at - now) }
-        let iqt = w.start + iqMin(w.k) * 60_000
+        let iqt = holdEnd(w.k, w.start)
         if KData.PRAY.contains(w.k) && o.optInt("iqc", 1) == 1 && !(w.k == "dhuhr" && fri && isFri(w.start)) && now < iqt {
             return since ? adhanSince(now - w.start) : (ar ? "الإقامة بعد " : "Iqama in ") + dur(iqt - now)
         }
@@ -287,7 +292,9 @@ struct KStyle {
     static let CFS: Set<String> = ["hm", "clock", "m", "text"]
     static let LNS: Set<String> = ["pray", "day", "hijri", "greg", "dayh"]
 
-    static func klFor(_ type: String) -> Int { ["script", "actions", "table", "column"].contains(type) ? 7 : 0 }
+    /// The kashida level until the user picks (1.0.3: 4, it was 7 and the long names came apart).
+    static let KL_DEF = 4
+    static func klFor(_ type: String) -> Int { ["script", "actions", "table", "column"].contains(type) ? KL_DEF : 0 }
     /// Until the user picks, a widget uses the name font chosen for the app's own screen.
     static func defaultFor(_ type: String, _ font: String? = nil) -> KStyle {
         let bg: String
@@ -302,7 +309,7 @@ struct KStyle {
         let rows: Set<String> = (r == nil || (o.optInt("v") < 2 && type != "table")) ? d.rows : Set(r!.compactMap { $0 as? String })
         let wt = { (k: String) -> String in let v = o.optString(k, "m"); return ["l", "m", "b"].contains(v) ? v : "m" }
         let kl: Int
-        if type == "script" || type == "actions" { kl = o.has("kl") ? o.optInt("kl", 7).coerceIn(0, 7) : (o.optBoolean("kash", true) ? 7 : 0) }
+        if type == "script" || type == "actions" { kl = o.has("kl") ? o.optInt("kl", 7).coerceIn(0, 7) : (o.optBoolean("kash", true) ? KStyle.KL_DEF : 0) }
         else { kl = (o.optInt("kv") >= (type == "table" ? 3 : 2) && o.has("kl")) ? o.optInt("kl", d.kl).coerceIn(0, 7) : d.kl }
         let bg = o.optString("bg", d.bg), cf = o.optString("cf", ""), sp = o.optString("sp", ""), hp = o.optString("hp", "l"), ln = o.optString("ln", "pray")
         let spOk = sp.range(of: "^(fajr|sunrise|dhuhr|asr|maghrib|isha):-?\\d{1,4}$", options: .regularExpression) != nil

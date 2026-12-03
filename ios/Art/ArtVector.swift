@@ -6,6 +6,9 @@ struct ArtVectorView: View {
     let rec: ARecorder
     var body: some View {
         AGroupView(g: rec.root, w: rec.w, h: rec.h).frame(width: rec.w, height: rec.h, alignment: .topLeading)
+            // the drawing is laid out already, Arabic included: on a phone in Arabic SwiftUI mirrored the shapes (their
+            // default from iOS 17), so the letters and the prayers came out reversed (1.0.3, an iPhone on iOS 18 in Arabic)
+            .environment(\.layoutDirection, .leftToRight)
     }
 }
 
