@@ -2453,10 +2453,16 @@ function alNext(a){ const now = Date.now(), set = (a.days && a.days.length) ? a.
     const t0 = alAnchor(o, a.k, !!a.end); if (!t0) continue; const t = t0 + (a.off || 0) * 60000; if (t > now + 1000) return t; } return 0; }
 const alSame = (x, y) => x.k === y.k && !!x.end === !!y.end && (x.off || 0) === (y.off || 0) && !!x.once === !!y.once
   && (x.days || []).slice().sort((p, q) => p - q).join() === (y.days || []).slice().sort((p, q) => p - q).join();
-// «مرة واحدة» (1.0.2): rings once, on the next time its moment comes (today if still ahead, else tomorrow), then turns itself off.
-// It keeps that date (a.date) and its weekday in days; the phone rings only on that date (Alarms.rings / PrayerAlarms.rings).
-function alOnce(a){ const t = alNext(Object.assign({}, a, { once: false, days: [] })); a.once = true; a.date = t ? iso(ymdOf(t)) : '';
+// «مرة واحدة»: rings once, then turns itself off, like a phone's alarm: on the nearest day its moment comes (today if still
+// ahead, else tomorrow), or (1.0.3) on the day picked from the row of days above it, the next one of that day (today included
+// if still ahead). It keeps that date (a.date) and its weekday in days, the picked day in a.oday; the phone rings only on that
+// date (Alarms.rings / PrayerAlarms.rings).
+function alOnce(a, day){ if (day !== undefined) a.oday = day;
+  const t = alNext(Object.assign({}, a, { once: false, days: a.oday !== undefined ? [a.oday] : [] })); a.once = true; a.date = t ? iso(ymdOf(t)) : '';
   if (t) a.days = [new Date(t + KSA).getUTCDay()]; }
+// a one-time alarm's day, on its button and its card: «اليوم»، «غداً»، «الأحد 6 ديسمبر»
+function alOnceDay(t){ const w = alWhen(t)[1]; if (w === tr('اليوم') || w === tr('غداً')) return w;
+  try { return w + ' ' + new Intl.DateTimeFormat((isEn() ? 'en' : 'ar-SA') + '-u-ca-gregory-nu-' + (S.num === 'arab' ? 'arab' : 'latn'), { timeZone: 'UTC', day: 'numeric', month: 'long' }).format(new Date(t + KSA)); } catch(e) { return w; } }
 // past its ring (and its snoozes, half an hour), a one-time alarm goes off
 function alExpire(){ let ch = false; const today = iso(ymdOf(Date.now()));
   (S.alarms || []).forEach(a => { if (!a.once || !a.on || !a.date) return;
@@ -2493,7 +2499,7 @@ function almDraw(){ const box = $('almBox'); if (!box) return; if (alExpire()) a
   else if (L.length > 1) h += '<div class="almtop"><span></span><button class="flink" data-amsel="1">' + tr('تحديد') + '</button></div>';
   h += L.map(a => { const s = st[a.id] || {}, t = s.snooze || (s.skip ? s.then : s.at) || alNext(a), w = t ? alWhen(t) : null, on = !!(sel && sel.has(a.id));
       return '<div class="alm' + (a.on ? '' : ' off') + (sel ? ' selm' : '') + (on ? ' sel' : '') + '" data-amid="' + a.id + '"><button class="almmain" data-amopen="' + a.id + '"><b class="almt">' + (w ? w[0] : '—') + '</b><span class="almd">' + escH(alTitle(a)) + '</span><span class="alms">' + alDays(a) + alExtra(a)
-        + (a.on && w ? ' · ' + (s.snooze ? tr('غفوة حتى') + ' ' + w[0] : w[1]) : '') + '</span></button>'
+        + (a.on && w ? ' · ' + (s.snooze ? tr('غفوة حتى') + ' ' + w[0] : a.once ? alOnceDay(t) : w[1]) : '') + '</span></button>'
         + (sel ? '<span class="almck" aria-hidden="true">' + (on ? '✓' : '') + '</span>' : '<label class="opt almsw"><input type="checkbox" data-amon="' + a.id + '"' + (a.on ? ' checked' : '') + ' aria-label="' + tr('تشغيل') + '"><span class="sw"></span></label>')
         + (sel ? '' : a.on && s.snooze ? '<button class="flink almskip" data-amunsnz="' + a.id + '">' + tr('إلغاء الغفوة') + '</button>'
           : a.on && s.at ? '<button class="flink almskip" data-amskip="' + a.id + '" data-v="' + (s.skip ? 0 : 1) + '">' + (s.skip ? alSkipped(s.at) + ' · ' + tr('تراجع') : tr('تخطَّ المرة القادمة فقط')) + '</button>' : '') + '</div>'; }).join('');
@@ -2569,7 +2575,7 @@ function amDraw(){ const a = amDraft; if (!a) { amClose(); return; }
   h += '<div data-sec="days"></div>' + sec('الأيام', '<div class="amdays">' + [0,1,2,3,4,5,6].map(i => '<button data-amday="' + i + '" aria-pressed="' + ((a.days || []).indexOf(i) >= 0) + '">' + (isEn() ? AL_DAYS_EN[i] : AL_DAYS[i].replace('ال', '')) + '</button>').join('') + '</div>'
     + '<div class="seg" style="margin-top:8px">' + [['all','كل يوم'],['work','الأحد – الخميس'],['wknd','الجمعة والسبت']].map(o => '<button data-amdays="' + o[0] + '" aria-pressed="' + (alDays(a) === tr(o[0] === 'all' ? 'كل يوم' : o[0] === 'work' ? 'من الأحد إلى الخميس' : 'الجمعة والسبت')) + '">' + tr(o[1]) + '</button>').join('') + '</div>'
     // one time only, the next time it comes (1.0.2)
-    + '<div class="seg" style="margin-top:8px"><button data-amdays="once" aria-pressed="' + !!a.once + '">' + tr('مرة واحدة') + (a.once && a.date ? ' · ' + alWhen(alNext(a) || Date.now())[1] : '') + '</button></div>');
+    + '<div class="seg" style="margin-top:8px"><button data-amdays="once" aria-pressed="' + !!a.once + '">' + tr('مرة واحدة') + (a.once ? (t => t ? ' · ' + alOnceDay(t) : '')(alNext(a)) : '') + '</button></div>');
   const snz = a.snz === undefined ? 10 : a.snz, snN = a.snN === undefined ? 3 : a.snN, SZ = [0, 5, 10, 15], SN = [1, 3, 5, 0], czM = SZ.indexOf(snz) < 0, czN = SN.indexOf(snN) < 0;
   // a line under each says what sets it off again, so the three are told apart (0.30)
   h += sec('الغفوة', '<p class="note amhint">' + tr('يعمل المنبّه مرة أخرى إذا ضغطت «غفوة».') + '</p>' + sg('amsnz', SZ.map(v => [v, v ? amMin(v) : 'بدون']).concat([['c', czM ? amMin(snz) : 'مخصص']]), czM ? 'c' : snz)
@@ -2629,9 +2635,12 @@ $('amBody').addEventListener('click', e => { const b = e.target.closest('button'
   if (d.amk) { a.k = d.amk; if (a.end && AL_END.indexOf(a.k) < 0) a.end = false; }
   else if (d.amside) { const m = Math.abs(a.off || 0) || (d.amside === 'e' ? 15 : 5); a.end = d.amside === 'e'; a.off = d.amside === 'z' ? 0 : d.amside === 'a' ? m : -m; amCustom = ''; }
   else if (d.amm) { if (d.amm === 'c') { amCustom = 'off'; amDraw(); setTimeout(() => { const n = $('amNum'); if (n) { n.focus(); n.select(); } }, 50); return; } amCustom = ''; a.off = (a.off < 0 || a.end ? -1 : 1) * +d.amm; }
-  else if (d.amday) { delete a.once; delete a.date; const i = +d.amday, s = new Set(a.days || []); if (s.has(i)) { if (s.size > 1) s.delete(i); } else s.add(i); a.days = [...s].sort((x, y) => x - y); }
-  else if (d.amdays === 'once') alOnce(a);
-  else if (d.amdays) { delete a.once; delete a.date; a.days = d.amdays === 'all' ? [0,1,2,3,4,5,6] : d.amdays === 'work' ? [0,1,2,3,4] : [5,6]; }
+  // with «مرة واحدة» a day picks the one day it rings on (1.0.3); else days are added and taken off
+  else if (d.amday && a.once) alOnce(a, +d.amday);
+  else if (d.amday) { delete a.once; delete a.date; delete a.oday; const i = +d.amday, s = new Set(a.days || []); if (s.has(i)) { if (s.size > 1) s.delete(i); } else s.add(i); a.days = [...s].sort((x, y) => x - y); }
+  // pressed again, it rings every week on that day
+  else if (d.amdays === 'once') { if (a.once) { delete a.once; delete a.date; delete a.oday; } else { delete a.oday; alOnce(a); } }
+  else if (d.amdays) { delete a.once; delete a.date; delete a.oday; a.days = d.amdays === 'all' ? [0,1,2,3,4,5,6] : d.amdays === 'work' ? [0,1,2,3,4] : [5,6]; }
   else if (d.amsnz !== undefined) { if (d.amsnz === 'c') { amCustom = 'snz'; amDraw(); setTimeout(() => { const n = $('amSnzNum'); if (n) { n.focus(); n.select(); } }, 50); return; } amCustom = ''; a.snz = +d.amsnz; }
   else if (d.amsnn !== undefined) { if (d.amsnn === 'c') { amCustom = 'snn'; amDraw(); setTimeout(() => { const n = $('amSnnNum'); if (n) { n.focus(); n.select(); } }, 50); return; } amCustom = ''; a.snN = +d.amsnn; }
   else if (d.amsk) { if (d.amsk === 'adhan') { if (!a.snd || a.snd === 'tone' || /^al_/.test(a.snd)) a.snd = MU.some(x => x[0] === S.mu) ? S.mu : 'afasy'; } else if (d.amsk === 'app') { if (!/^al_/.test(a.snd || '')) a.snd = 'al_bells'; } else a.snd = 'tone'; amVoOpen = false; }
