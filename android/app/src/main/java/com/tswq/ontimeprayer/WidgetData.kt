@@ -231,23 +231,23 @@ data class WStyle(val bg: String, val font: String, val rows: Set<String>, val t
     companion object {
         /** What each widget can show; the first set is what it shows until the user changes it. */
         val SHOW: Map<String, Pair<List<String>, Set<String>>> = mapOf(
-            "pano" to (listOf("count", "time", "hijri", "exit", "labels", "sky") to setOf("count", "time", "labels", "sky")),
-            "window" to (listOf("count", "time", "hijri", "sky") to setOf("count", "sky")),
+            "pano" to (listOf("count", "time", "hijri", "greg", "exit", "labels", "sky") to setOf("count", "time", "labels", "sky")),
+            "window" to (listOf("count", "time", "hijri", "greg", "sky") to setOf("count", "sky")),
             "ring" to (listOf("count", "time", "prev") to setOf("count", "prev")),
-            "orbit" to (listOf("count", "time", "hijri", "exit") to setOf("count", "time")),
-            "script" to (listOf("count", "time", "hijri", "exit") to setOf("count", "time")),
-            "table" to (listOf("city", "date", "count", "times", "exit", "iqama", "sunrise", "duha") to setOf("times", "exit")),
+            "orbit" to (listOf("count", "time", "hijri", "greg", "exit") to setOf("count", "time")),
+            "script" to (listOf("count", "time", "hijri", "greg", "clock", "exit") to setOf("count", "time")),
+            "table" to (listOf("city", "date", "greg", "clock", "count", "times", "exit", "iqama", "sunrise", "duha") to setOf("times", "exit")),
             "clock" to (listOf("count", "time") to setOf("count", "time")),
             "moon" to (listOf("wd", "next") to setOf("wd", "next")),
             "ribbon" to (listOf("count", "labels") to setOf("count", "labels")),
             "exit" to (listOf("time", "bar") to setOf("time", "bar")),
             "actions" to (listOf("count", "time", "duha") to setOf("count", "time")),
-            "line" to (listOf("count", "time", "hijri") to setOf("count", "time")),
+            "line" to (listOf("count", "time", "hijri", "greg", "clock") to setOf("count", "time")),
             "prayed" to (listOf("streak", "names", "now") to setOf("streak", "names", "now")),
             "night" to (listOf("mid", "count", "sky") to setOf("mid", "count", "sky")),
             "ramadan" to (listOf("imsak", "fajr", "prog") to setOf("imsak", "fajr", "prog")),
             "white" to (listOf("monthu", "days") to setOf("monthu", "days")),
-            "column" to (listOf("count", "time", "sunrise", "duha", "exit", "hijri", "moon") to setOf("count", "exit", "hijri", "moon")))
+            "column" to (listOf("count", "time", "sunrise", "duha", "exit", "hijri", "greg", "moon") to setOf("count", "exit", "hijri", "moon")))
         val BGS = setOf("sky", "light", "dark", "navy", "clear", "dyn")
         val CFS = setOf("hm", "clock", "m", "text")
         val LNS = setOf("pray", "day", "hijri", "greg", "dayh")
@@ -255,8 +255,8 @@ data class WStyle(val bg: String, val font: String, val rows: Set<String>, val t
 
         /** The stretch until the user picks one: script and actions were designed stretched, and so were the table's big headline
          *  and the column's; the others keep their plain look (0.18.2). */
-        /** The kashida level until the user picks (1.0.3: 4, it was 7 and the long names came apart). */
-        const val KL_DEF = 4
+        /** The kashida level until the user picks: 7, as it was (the owner's call, 1.0.3). */
+        const val KL_DEF = 7
         fun klFor(type: String) = if (type == "script" || type == "actions" || type == "table" || type == "column") KL_DEF else 0
 
         /** Until the user picks, a widget uses the name font chosen for the app's own screen. */

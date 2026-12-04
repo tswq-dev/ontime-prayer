@@ -268,23 +268,23 @@ struct KStyle {
 
     /// What each widget can show; the second is what it shows until the user changes it.
     static let SHOW: [String: ([String], Set<String>)] = [
-        "pano": (["count", "time", "hijri", "exit", "labels", "sky"], ["count", "time", "labels", "sky"]),
-        "window": (["count", "time", "hijri", "sky"], ["count", "sky"]),
+        "pano": (["count", "time", "hijri", "greg", "exit", "labels", "sky"], ["count", "time", "labels", "sky"]),
+        "window": (["count", "time", "hijri", "greg", "sky"], ["count", "sky"]),
         "ring": (["count", "time", "prev"], ["count", "prev"]),
-        "orbit": (["count", "time", "hijri", "exit"], ["count", "time"]),
-        "script": (["count", "time", "hijri", "exit"], ["count", "time"]),
-        "table": (["city", "date", "count", "times", "exit", "iqama", "sunrise", "duha"], ["times", "exit"]),
+        "orbit": (["count", "time", "hijri", "greg", "exit"], ["count", "time"]),
+        "script": (["count", "time", "hijri", "greg", "clock", "exit"], ["count", "time"]),
+        "table": (["city", "date", "greg", "clock", "count", "times", "exit", "iqama", "sunrise", "duha"], ["times", "exit"]),
         "clock": (["count", "time"], ["count", "time"]),
         "moon": (["wd", "next"], ["wd", "next"]),
         "ribbon": (["count", "labels"], ["count", "labels"]),
         "exit": (["time", "bar"], ["time", "bar"]),
         "actions": (["count", "time", "duha"], ["count", "time"]),
-        "line": (["count", "time", "hijri"], ["count", "time"]),
+        "line": (["count", "time", "hijri", "greg", "clock"], ["count", "time"]),
         "prayed": (["streak", "names", "now"], ["streak", "names", "now"]),
         "night": (["mid", "count", "sky"], ["mid", "count", "sky"]),
         "ramadan": (["imsak", "fajr", "prog"], ["imsak", "fajr", "prog"]),
         "white": (["monthu", "days"], ["monthu", "days"]),
-        "column": (["count", "time", "sunrise", "duha", "exit", "hijri", "moon"], ["count", "exit", "hijri", "moon"]),
+        "column": (["count", "time", "sunrise", "duha", "exit", "hijri", "greg", "moon"], ["count", "exit", "hijri", "moon"]),
         // the iPhone's own (0.32)
         "date": (["city", "wd", "hijri", "greg"], ["city", "wd", "hijri", "greg"]),
         "alarm": ([], [])]
@@ -292,8 +292,8 @@ struct KStyle {
     static let CFS: Set<String> = ["hm", "clock", "m", "text"]
     static let LNS: Set<String> = ["pray", "day", "hijri", "greg", "dayh"]
 
-    /// The kashida level until the user picks (1.0.3: 4, it was 7 and the long names came apart).
-    static let KL_DEF = 4
+    /// The kashida level until the user picks: 7, as it was (the owner's call, 1.0.3).
+    static let KL_DEF = 7
     static func klFor(_ type: String) -> Int { ["script", "actions", "table", "column"].contains(type) ? KL_DEF : 0 }
     /// Until the user picks, a widget uses the name font chosen for the app's own screen.
     static func defaultFor(_ type: String, _ font: String? = nil) -> KStyle {

@@ -186,10 +186,8 @@ enum KArt {
         let al = r.count >= 2 && cs[r.lowerBound] == "ا" && cs[r.lowerBound + 1] == "ل"
         var use = spots.filter { !(al && $0 < r.lowerBound + 2) }; if use.isEmpty { use = spots }
         let at = use.count > 1 ? [use.first!, use.last!] : [use.first!]
-        // the user's level, 1 … 7, toward the frame; but never more than about a letter at each joint, at most 0.44 of the word
-        // (1.0.3: at 7 «المغرب» grew to 2.3 times its width and the word came apart)
-        let ww = p.measureText(String(cs[r]))
-        let goal = min(w0 + (target - w0) * CGFloat(level.coerceIn(0, 7)) / 7, w0 + ww * 0.22 * CGFloat(at.count))
+        // the user's level, 1 … 7: 7 fills the space up to the frame, never past it (a cap tried in 1.0.3 was taken back)
+        let goal = w0 + (target - w0) * CGFloat(level.coerceIn(0, 7)) / 7
         func build(_ n: Int) -> String { var sb = ""
             for i in cs.indices { sb.append(cs[i]); if let k = at.firstIndex(of: i) { sb += String(repeating: TATWEEL, count: k == 0 ? (n + at.count - 1) / at.count : n / at.count) } }
             return sb }
@@ -262,6 +260,14 @@ enum KArt {
     static func hijriTxt(_ x: X) -> String { x.d.digits(x.day.optString("hd")) + " " + x.day.optString("hm") }
     static func exitTxt(_ x: X) -> String { guard let cw = x.cur else { return "" }; let b = x.now < cw.first ? cw.first : cw.end
         return x.d.name(cw.k) + (x.d.ar ? " حتى " : " until ") + x.d.clock(b) }
+    /// The Gregorian date without its year, «4 ديسمبر» (1.0.3).
+    static func gregTxt(_ x: X) -> String {
+        let g = x.day.optString("gr").replacingOccurrences(of: ",?\\s*\\d{4}\\s*$", with: "", options: .regularExpression)
+        return x.d.digits(g.trimmingCharacters(in: .whitespaces)) }
+    /// The dates the user picked, Hijri and Gregorian (1.0.3).
+    static func datesTxt(_ x: X) -> String { joinDot(x.style.has("hijri") ? hijriTxt(x) : "", x.style.has("greg") ? gregTxt(x) : "") }
+    /// The time now, for the clock (1.0.3): by a prayer's time it says «الآن».
+    static func nowTxt(_ x: X, _ said: Bool = false) -> String { (said ? (x.d.ar ? "الآن " : "Now ") : "") + x.d.clock(x.now) }
     static func joinDot(_ p: String...) -> String { p.filter { !$0.isEmpty }.joined(separator: "  ·  ") }
     static func sun(_ cv: ACanvas, _ x: X, _ px: CGFloat, _ py: CGFloat, _ rDp: CGFloat) {
         let g = x.dp(rDp * 2.4)
@@ -399,7 +405,7 @@ enum KArt {
         cv.restore()
         // small lines in the top corners: the Hijri date and when the time we are in ends
         let cp = tp(x, x.plex, 10.5, c("#FFF8EA"), true), pad = x.dp(14)
-        if x.style.has("hijri") { text(cv, x, hijriTxt(x), startX(x, pad), x.dp(20), cp) }
+        let dts = datesTxt(x); if !dts.isEmpty { text(cv, x, dts, startX(x, pad), x.dp(20), cp) }
         if x.style.has("exit") { text(cv, x, exitTxt(x), endX(x, pad), x.dp(20), cp, false) }
         guard let nx = x.next else { cv.restore(); return }
         let fg = strip ? ss.fg : c("#FFF8EA"), sw = !strip
@@ -448,7 +454,8 @@ enum KArt {
         // stretched, it stays inside the arch: its straight sides (8 to 162 here) less the gold edge and a margin each side
         name = kashName(x, np, name, (154 - 2.2) * k - 2 * max(kSafe(x), 6 * k))
         let ny = lines.isEmpty ? Y0(150) : Y0(140)
-        if x.style.has("hijri") { center(cv, hijriTxt(x), X0(85), ny - np.textSize * 1.05, ap(tp(x, x.plex, 10, c("#FFF8EA"))) { $0.textSize = 10 * k }) }
+        let dts = datesTxt(x)
+        if !dts.isEmpty { let dpn = ap(tp(x, x.plex, 10, c("#FFF8EA"))) { $0.textSize = 10 * k }; fit(dpn, dts, 150 * k); center(cv, dts, X0(85), ny - np.textSize * 1.05, dpn) }
         center(cv, name, X0(85), ny, np)
         if !lines.isEmpty { let lp = ap(tp(x, x.plexB, 12, c("#FFF8EA"))) { $0.textSize = 12 * k }; fit(lp, lines, 140 * k); center(cv, lines, X0(85), Y0(158), lp) }
     }
@@ -526,7 +533,7 @@ enum KArt {
         var yy = y + x.dp(20)
         if x.style.has("count") { let ip = tp(x, x.plexB, 12, x.st.light ? c("#0B4D3B") : x.st.fg, false)
             pill(cv, x, x.d.inTxt(nx, x.now), cx, yy, ip, x.st.light ? a(0.09, c("#0B4D3B")) : a(0.14, AColor.WHITE)); yy += x.dp(20) }
-        let extra = joinDot(x.style.has("hijri") ? hijriTxt(x) : "", x.style.has("exit") ? exitTxt(x) : "")
+        let extra = joinDot(datesTxt(x), x.style.has("exit") ? exitTxt(x) : "")
         if !extra.isEmpty { let ep = tp(x, x.plex, 10.5, x.st.sub); fit(ep, extra, x.w * 0.6); center(cv, extra, cx, yy + x.dp(2), ep) }
     }
 
@@ -537,7 +544,8 @@ enum KArt {
         var lines: [(String, APaint)] = []
         if x.style.has("time") { lines.append((x.d.clock(nx.at), ap(tp(x, x.plex, 1, x.st.fg)) { $0.textSize = h * 0.30 })) }
         if x.style.has("count") { lines.append((x.d.inTxt(nx, x.now), ap(tp(x, x.plex, 1, x.st.sub)) { $0.textSize = h * 0.15 })) }
-        if x.style.has("hijri") { lines.append((hijriTxt(x), ap(tp(x, x.plex, 1, x.st.sub)) { $0.textSize = h * 0.13 })) }
+        let dts = datesTxt(x); if !dts.isEmpty { lines.append((dts, ap(tp(x, x.plex, 1, x.st.sub)) { $0.textSize = h * 0.13 })) }
+        if x.style.has("clock") { lines.append((nowTxt(x, true), ap(tp(x, x.plex, 1, x.st.sub)) { $0.textSize = h * 0.13 })) }
         if x.style.has("exit") && x.cur != nil { lines.append((exitTxt(x), ap(tp(x, x.plex, 1, x.st.sub)) { $0.textSize = h * 0.13 })) }
         if !lines.isEmpty && w / h < 1.6 {
             // square (the iPhone's small one, 1.0.3: the name came out smaller than the time beside it): the name across the
@@ -570,7 +578,8 @@ enum KArt {
         guard let nx = x.next else { return }
         let np = ap(tp(x, x.nameTf, 1, x.st.fg)) { $0.textSize = x.h * 0.36 }, rp = ap(tp(x, x.plex, 1, x.st.fg)) { $0.textSize = x.h * 0.27 }
         var parts: [(String, APaint)] = [(x.d.name(nx.k), np)]
-        let rest = [x.style.has("time") ? x.d.clock(nx.at) : "", x.style.has("count") ? x.d.inTxt(nx, x.now) : "", x.style.has("hijri") ? hijriTxt(x) : ""].filter { !$0.isEmpty }
+        let rest = [x.style.has("time") ? x.d.clock(nx.at) : "", x.style.has("count") ? x.d.inTxt(nx, x.now) : "", datesTxt(x),
+                    x.style.has("clock") ? nowTxt(x, true) : ""].filter { !$0.isEmpty }
         for (i, t) in rest.enumerated() { if i > 0 { parts.append(("·", rp)) }; parts.append((t, rp)) }
         let gap = x.dp(8), total = parts.reduce(CGFloat(0)) { $0 + $1.1.measureText($1.0) } + gap * CGFloat(parts.count - 1)
         let scale = min((x.w - x.dp(32)) / total, x.h * 0.62 / np.textSize); np.textSize *= scale; rp.textSize *= scale
@@ -601,7 +610,7 @@ enum KArt {
     static func table(_ cv: ACanvas, _ x: X) {
         card(cv, x); guard let nx = x.next else { return }
         let rows = x.style.rows, showT = rows.contains("times") || !rows.contains(where: { ["city", "date", "count", "iqama"].contains($0) })
-        let hasHead = rows.contains("city") || rows.contains("date"), hasCount = rows.contains("count"), hasIq = rows.contains("iqama")
+        let hasHead = rows.contains("city") || rows.contains("date") || rows.contains("greg") || rows.contains("clock"), hasCount = rows.contains("count"), hasIq = rows.contains("iqama")
         let subRow = rows.contains("exit") || !hasCount
         // the city and the date on one line: on top at the end (over the countdown, the default), on top in the middle, or at the bottom
         let headAt = !hasHead ? "" : (x.style.hp == "c" || x.style.hp == "b" ? x.style.hp : "l")
@@ -619,7 +628,10 @@ enum KArt {
         let cityS: String? = rows.contains("city") && !x.d.city.isEmpty ? x.d.city : nil
         let noYear = [dd.optString("wd"), dd.optString("hd") + " " + dd.optString("hm")].joined(separator: " · ")
         var heads: [String] = []
-        for d in [date, noYear, dd.optString("wd")] { let s = [cityS, rows.contains("date") ? x.d.digits(d) : nil].compactMap { $0 }.joined(separator: " · "); if !heads.contains(s) { heads.append(s) } }
+        // with the Gregorian date and the time now when picked (1.0.3); narrow, the Gregorian goes before the year does
+        let gS: String? = rows.contains("greg") && !gregTxt(x).isEmpty ? gregTxt(x) : nil, clk: String? = rows.contains("clock") ? x.d.clock(x.now) : nil
+        for (d, g) in [(date, gS), (noYear, gS), (noYear, nil), (dd.optString("wd"), nil)] as [(String, String?)] {
+            let s = [cityS, rows.contains("date") ? x.d.digits(d) : nil, g, clk].compactMap { $0 }.joined(separator: " · "); if !heads.contains(s) { heads.append(s) } }
         let hs = heads.first { hp.measureText($0) <= (w - 2 * pad) / 0.85 } ?? heads.last!
         var hTop: CGFloat = 0, hH: CGFloat = 0
         if hasHead { fit(hp, hs, w - 2 * pad); hp.getTextBounds(hs, 0, hs.count, &hb); hTop = CGFloat(hb.top); hH = CGFloat(hb.bottom - hb.top) }
@@ -1001,7 +1013,7 @@ enum KArt {
         let keys = ["fajr"] + (x.style.has("sunrise") ? ["sunrise"] : []) + (x.style.has("duha") ? ["duha"] : []) + ["dhuhr", "asr", "maghrib", "isha"]
         let cnt = x.style.has("count") ? x.d.inTxt(nx, x.now) : "", tms = x.style.has("time") ? clk(x, nx.at) : ""
         let sub = !cnt.isEmpty || !tms.isEmpty
-        var moonOn = x.style.has("moon"), hijOn = x.style.has("hijri"), exOn = x.style.has("exit") && exitKey(x, keys) != nil
+        var moonOn = x.style.has("moon"), hijOn = x.style.has("hijri") || x.style.has("greg"), exOn = x.style.has("exit") && exitKey(x, keys) != nil
         var rowF: CGFloat = 1, nameB: CGFloat = 46
         // the parts in dp at scale 1 (laid out for 150 dp of width): margins, name, countdown line, rows, exit line, foot
         func foot() -> CGFloat { moonOn ? 22 : hijOn ? 16 : 0 }
@@ -1052,7 +1064,8 @@ enum KArt {
         if foot() <= 0 { return }
         // the foot: tonight's moon and the Hijri date, centred together
         y += gFoot; let cy = y + foot() * u / 2
-        let hs = hijOn ? x.d.digits(x.day.optString("hd") + " " + x.day.optString("hm") + " " + x.day.optString("hy")) : ""
+        let hs = !hijOn ? "" : joinDot(x.style.has("hijri") ? x.d.digits(x.day.optString("hd") + " " + x.day.optString("hm") + " " + x.day.optString("hy")) : "",
+                                       x.style.has("greg") ? gregTxt(x) : "")
         let hp = ap(tp(x, x.plex, 1, x.st.sub)) { $0.textSize = 12 * u }, mr = moonOn ? 8 * u : 0, mg = moonOn && !hs.isEmpty ? 7 * u : 0
         fit(hp, hs, w - 2 * pad - 2 * mr - mg)
         let gw = 2 * mr + mg + hp.measureText(hs), gs = w / 2 + x.dir * gw / 2

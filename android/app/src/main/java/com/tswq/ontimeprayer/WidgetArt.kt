@@ -184,10 +184,8 @@ object WidgetArt {
         // split between two joints, the first and the last after «ال» (the user's pick, like the page)
         val use = spots.filter { !(s.startsWith("ال", r.first) && it < r.first + 2) }.ifEmpty { spots }
         val at = if (use.size > 1) listOf(use.first(), use.last()) else listOf(use.first())
-        // the user's level, 1 … 7, toward the frame; but never more than about a letter at each joint, at most 0.44 of the word
-        // (1.0.3: at 7 «المغرب» grew to 2.3 times its width and the word came apart)
-        val ww = p.measureText(s, r.first, r.last + 1)
-        val goal = min(w0 + (target - w0) * level.coerceIn(0, 7) / 7f, w0 + ww * .22f * at.size)
+        // the user's level, 1 … 7: 7 fills the space up to the frame, never past it (a cap tried in 1.0.3 was taken back)
+        val goal = w0 + (target - w0) * level.coerceIn(0, 7) / 7f
         fun build(n: Int): String { val sb = StringBuilder()
             for (i in s.indices) { sb.append(s[i]); val k = at.indexOf(i); if (k >= 0) sb.append(TATWEEL.toString().repeat(if (k == 0) (n + at.size - 1) / at.size else n / at.size)) }
             return sb.toString() }
@@ -255,6 +253,12 @@ object WidgetArt {
     private fun hijriTxt(x: X) = x.d.digits(x.day.optString("hd")) + " " + x.day.optString("hm")
     private fun exitTxt(x: X): String { val cw = x.cur ?: return ""; val b = if (x.now < cw.first) cw.first else cw.end
         return x.d.name(cw.k) + (if (x.d.ar) " حتى " else " until ") + x.d.clock(b) }
+    /** The Gregorian date without its year, «4 ديسمبر» (1.0.3). */
+    private fun gregTxt(x: X) = x.d.digits(x.day.optString("gr").replace(Regex(",?\\s*\\d{4}\\s*$"), "").trim())
+    /** The dates the user picked, Hijri and Gregorian (1.0.3). */
+    private fun datesTxt(x: X) = joinDot(if (x.style.has("hijri")) hijriTxt(x) else "", if (x.style.has("greg")) gregTxt(x) else "")
+    /** The time now, for the clock (1.0.3): by a prayer's time it says «الآن». */
+    private fun nowTxt(x: X, said: Boolean = false) = (if (said) (if (x.d.ar) "الآن " else "Now ") else "") + x.d.clock(x.now)
     private fun joinDot(vararg p: String) = p.filter { it.isNotEmpty() }.joinToString("  ·  ")
     private fun sun(cv: Canvas, x: X, px: Float, py: Float, rDp: Float) {
         val g = x.dp(rDp * 2.4f)
@@ -371,7 +375,7 @@ object WidgetArt {
         cv.restore()
         // small lines in the top corners: the Hijri date and when the time we are in ends
         val cp = tp(x, x.plex, 10.5f, c("#FFF8EA"), true); val pad = x.dp(14f)
-        if (x.style.has("hijri")) text(cv, x, hijriTxt(x), startX(x, pad), x.dp(20f), cp)
+        val dts = datesTxt(x); if (dts.isNotEmpty()) text(cv, x, dts, startX(x, pad), x.dp(20f), cp)
         if (x.style.has("exit")) text(cv, x, exitTxt(x), endX(x, pad), x.dp(20f), cp, false)
         val nx = x.next; if (nx == null) { cv.restore(); return }
         val fg = if (strip) ss.fg else c("#FFF8EA"); val sw = !strip
@@ -413,7 +417,8 @@ object WidgetArt {
         // stretched, it stays inside the arch: its straight sides (8 to 162 here) less the gold edge and a margin each side
         name = kashName(x, np, name, (154f - 2.2f) * k - 2 * max(kSafe(x), 6 * k))
         val ny = if (lines.isEmpty()) Y0(150f) else Y0(140f)
-        if (x.style.has("hijri")) center(cv, hijriTxt(x), X0(85f), ny - np.textSize * 1.05f, tp(x, x.plex, 10f, c("#FFF8EA")).apply { textSize = 10f * k })
+        val dts = datesTxt(x)
+        if (dts.isNotEmpty()) { val dp = tp(x, x.plex, 10f, c("#FFF8EA")).apply { textSize = 10f * k }; fit(dp, dts, 150f * k); center(cv, dts, X0(85f), ny - np.textSize * 1.05f, dp) }
         center(cv, name, X0(85f), ny, np)
         if (lines.isNotEmpty()) { val lp = tp(x, x.plexB, 12f, c("#FFF8EA")).apply { textSize = 12f * k }; fit(lp, lines, 140 * k); center(cv, lines, X0(85f), Y0(158f), lp) }
     }
@@ -489,7 +494,7 @@ object WidgetArt {
         var yy = y + x.dp(20f)
         if (x.style.has("count")) { val ip = tp(x, x.plexB, 12f, if (x.st.light) c("#0B4D3B") else x.st.fg, false)
             pill(cv, x, x.d.inTxt(nx, x.now), cx, yy, ip, if (x.st.light) a(.09f, c("#0B4D3B")) else a(.14f, Color.WHITE)); yy += x.dp(20f) }
-        val extra = joinDot(if (x.style.has("hijri")) hijriTxt(x) else "", if (x.style.has("exit")) exitTxt(x) else "")
+        val extra = joinDot(datesTxt(x), if (x.style.has("exit")) exitTxt(x) else "")
         if (extra.isNotEmpty()) { val ep = tp(x, x.plex, 10.5f, x.st.sub); fit(ep, extra, x.w * .6f); center(cv, extra, cx, yy + x.dp(2f), ep) }
     }
 
@@ -500,7 +505,8 @@ object WidgetArt {
         val lines = ArrayList<Pair<String, Paint>>()
         if (x.style.has("time")) lines += x.d.clock(nx.at) to tp(x, x.plex, 1f, x.st.fg).apply { textSize = h * .30f }
         if (x.style.has("count")) lines += x.d.inTxt(nx, x.now) to tp(x, x.plex, 1f, x.st.sub).apply { textSize = h * .15f }
-        if (x.style.has("hijri")) lines += hijriTxt(x) to tp(x, x.plex, 1f, x.st.sub).apply { textSize = h * .13f }
+        val dts = datesTxt(x); if (dts.isNotEmpty()) lines += dts to tp(x, x.plex, 1f, x.st.sub).apply { textSize = h * .13f }
+        if (x.style.has("clock")) lines += nowTxt(x, true) to tp(x, x.plex, 1f, x.st.sub).apply { textSize = h * .13f }
         if (x.style.has("exit") && x.cur != null) lines += exitTxt(x) to tp(x, x.plex, 1f, x.st.sub).apply { textSize = h * .13f }
         if (lines.isNotEmpty() && w / h < 1.6f) {
             // square (the iPhone's small one, 1.0.3: the name came out smaller than the time beside it): the name across the
@@ -533,7 +539,8 @@ object WidgetArt {
         val nx = x.next ?: return
         val np = tp(x, x.nameTf, 1f, x.st.fg).apply { textSize = x.h * .36f }; val rp = tp(x, x.plex, 1f, x.st.fg).apply { textSize = x.h * .27f }
         val parts = ArrayList<Pair<String, Paint>>(); parts += x.d.name(nx.k) to np
-        val rest = listOf(if (x.style.has("time")) x.d.clock(nx.at) else "", if (x.style.has("count")) x.d.inTxt(nx, x.now) else "", if (x.style.has("hijri")) hijriTxt(x) else "").filter { it.isNotEmpty() }
+        val rest = listOf(if (x.style.has("time")) x.d.clock(nx.at) else "", if (x.style.has("count")) x.d.inTxt(nx, x.now) else "", datesTxt(x),
+            if (x.style.has("clock")) nowTxt(x, true) else "").filter { it.isNotEmpty() }
         rest.forEachIndexed { i, t -> if (i > 0) parts += "·" to rp; parts += t to rp }
         val gap = x.dp(8f); val total = parts.sumOf { it.second.measureText(it.first).toDouble() }.toFloat() + gap * (parts.size - 1)
         val scale = min((x.w - x.dp(32f)) / total, x.h * .62f / np.textSize); np.textSize *= scale; rp.textSize *= scale
@@ -560,7 +567,7 @@ object WidgetArt {
     private fun table(cv: Canvas, x: X) {
         card(cv, x); val nx = x.next ?: return
         val rows = x.style.rows; val showT = "times" in rows || rows.none { it in setOf("city", "date", "count", "iqama") }
-        val hasHead = "city" in rows || "date" in rows; val hasCount = "count" in rows; val hasIq = "iqama" in rows
+        val hasHead = "city" in rows || "date" in rows || "greg" in rows || "clock" in rows; val hasCount = "count" in rows; val hasIq = "iqama" in rows
         val subRow = "exit" in rows || !hasCount
         // the city and the date on one line: on top at the end (over the countdown, the default), on top in the middle, or at the bottom (0.20)
         val headAt = if (!hasHead) "" else x.style.hp.takeIf { it == "c" || it == "b" } ?: "l"
@@ -577,7 +584,10 @@ object WidgetArt {
         // narrow (4×1): the year goes first, then the date, before the line would shrink past readable (0.22)
         val cityS = x.d.city.takeIf { "city" in rows && it.isNotEmpty() }
         val noYear = listOf(dd.optString("wd"), dd.optString("hd") + " " + dd.optString("hm")).joinToString(" · ")
-        val heads = listOf(date, noYear, dd.optString("wd")).map { d -> listOfNotNull(cityS, x.d.digits(d).takeIf { "date" in rows }).joinToString(" · ") }.distinct()
+        // with the Gregorian date and the time now when picked (1.0.3); narrow, the Gregorian goes before the year does
+        val greg = gregTxt(x).takeIf { "greg" in rows && it.isNotEmpty() }; val clk = if ("clock" in rows) x.d.clock(x.now) else null
+        val heads = listOf(date to greg, noYear to greg, noYear to null, dd.optString("wd") to null).map { (d, g) ->
+            listOfNotNull(cityS, x.d.digits(d).takeIf { "date" in rows }, g, clk).joinToString(" · ") }.distinct()
         val hs = heads.firstOrNull { hp.measureText(it) <= (w - 2 * pad) / .85f } ?: heads.last()
         var hTop = 0f; var hH = 0f
         if (hasHead) { fit(hp, hs, w - 2 * pad); hp.getTextBounds(hs, 0, hs.length, hb); hTop = hb.top.toFloat(); hH = (hb.bottom - hb.top).toFloat() }
@@ -942,7 +952,7 @@ object WidgetArt {
         val keys = listOf("fajr") + (if (x.style.has("sunrise")) listOf("sunrise") else emptyList()) + (if (x.style.has("duha")) listOf("duha") else emptyList()) + listOf("dhuhr", "asr", "maghrib", "isha")
         val cnt = if (x.style.has("count")) x.d.inTxt(nx, x.now) else ""; val tms = if (x.style.has("time")) clk(x, nx.at) else ""
         val sub = cnt.isNotEmpty() || tms.isNotEmpty()
-        var moonOn = x.style.has("moon"); var hijOn = x.style.has("hijri"); var exOn = x.style.has("exit") && exitKey(x, keys) != null; var rowF = 1f; var nameB = 46f
+        var moonOn = x.style.has("moon"); var hijOn = x.style.has("hijri") || x.style.has("greg"); var exOn = x.style.has("exit") && exitKey(x, keys) != null; var rowF = 1f; var nameB = 46f
         // the parts in dp at scale 1 (laid out for 150 dp of width): margins, name, countdown line, rows, exit line, foot
         fun foot() = if (moonOn) 22f else if (hijOn) 16f else 0f
         fun need() = 10f + nameB + (if (sub) 21f else 0f) + 10f + keys.size * 26f * rowF + (if (exOn) 15f else 0f) + (if (foot() > 0f) 8f + foot() else 0f) + 10f
@@ -992,7 +1002,8 @@ object WidgetArt {
         if (foot() <= 0f) return
         // the foot: tonight's moon and the Hijri date, centred together
         y += gFoot; val cy = y + foot() * u / 2
-        val hs = if (hijOn) x.d.digits(x.day.optString("hd") + " " + x.day.optString("hm") + " " + x.day.optString("hy")) else ""
+        val hs = if (!hijOn) "" else joinDot(if (x.style.has("hijri")) x.d.digits(x.day.optString("hd") + " " + x.day.optString("hm") + " " + x.day.optString("hy")) else "",
+            if (x.style.has("greg")) gregTxt(x) else "")
         val hp = tp(x, x.plex, 1f, x.st.sub).apply { textSize = 12f * u }; val mr = if (moonOn) 8 * u else 0f; val mg = if (moonOn && hs.isNotEmpty()) 7 * u else 0f
         fit(hp, hs, w - 2 * pad - 2 * mr - mg)
         val gw = 2 * mr + mg + hp.measureText(hs); val gs = w / 2 + x.dir * gw / 2
