@@ -324,6 +324,8 @@ class WidgetShots {
         val ctx = RuntimeEnvironment.getApplication(); val fonts = WFonts.get(ctx.assets)
         val all = JSONObject(javaClass.classLoader!!.getResource("wdata.json")!!.readText())
         java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("Asia/Riyadh"))
+        // the Gregorian date, as the page sends it (1.0.3: the fixture had none, so «التاريخ الميلادي» drew nothing)
+        all.getJSONObject("ar").getJSONArray("days").let { ds -> for (i in 0 until ds.length()) ds.getJSONObject(i).put("gr", "${22 + i} نوفمبر 2026") }
         val ar = WData(all.getJSONObject("ar")); val day = all.getJSONObject("ar").getJSONArray("days").getJSONObject(1); val mn = 60_000L
         // mid-afternoon: Asr's time is in, its end ahead, Maghrib next; and late evening for the night designs
         val asr = day.getLong("asr") + 40 * mn; val eve = day.getLong("isha") + 150 * mn
