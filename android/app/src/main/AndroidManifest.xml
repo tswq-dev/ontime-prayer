@@ -125,6 +125,14 @@
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_line" />
         </receiver>
+        <receiver android:name=".WInfoLine" android:exported="true" android:label="@string/w_infoline">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_infoline" />
+        </receiver>
+        <receiver android:name=".WTiles" android:exported="true" android:label="@string/w_tiles">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_tiles" />
+        </receiver>
         <receiver android:name=".WidgetReceiver" android:exported="false" />
         <activity
             android:name=".WidgetConfigActivity"

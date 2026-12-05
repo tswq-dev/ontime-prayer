@@ -50,6 +50,8 @@ class WNight : BaseWidget("night")
 class WRamadan : BaseWidget("ramadan")
 class WWhite : BaseWidget("white")
 class WColumn : BaseWidget("column")
+class WInfoLine : BaseWidget("infoline")
+class WTiles : BaseWidget("tiles")
 
 object WidgetUpdater {
     const val ACTION_TICK = "com.tswq.ontimeprayer.WTICK"
@@ -60,13 +62,13 @@ object WidgetUpdater {
         "script" to WScript::class.java, "table" to WTable::class.java, "clock" to WClock::class.java, "moon" to WMoon::class.java,
         "ribbon" to WRibbon::class.java, "exit" to WExit::class.java, "actions" to WActions::class.java, "line" to WLine::class.java,
         "prayed" to WPrayed::class.java, "night" to WNight::class.java, "ramadan" to WRamadan::class.java, "white" to WWhite::class.java,
-        "column" to WColumn::class.java)
+        "column" to WColumn::class.java, "infoline" to WInfoLine::class.java, "tiles" to WTiles::class.java)
 
     /** The size each widget starts at (dp): 4×2, 2×2, 4×1 or (the column) 2×4 cells. */
     fun defaultDp(type: String): Pair<Int, Int> = when (type) {
         "column" -> 170 to 340
         "window", "ring", "clock", "moon", "night" -> 170 to 170
-        "script", "ribbon", "exit", "line", "prayed" -> 340 to 90
+        "script", "ribbon", "exit", "line", "prayed", "infoline", "tiles" -> 340 to 90
         else -> 340 to 170
     }
 

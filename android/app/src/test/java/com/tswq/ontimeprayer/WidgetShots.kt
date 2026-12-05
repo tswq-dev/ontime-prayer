@@ -330,7 +330,7 @@ class WidgetShots {
         // mid-afternoon: Asr's time is in, its end ahead, Maghrib next; and late evening for the night designs
         val asr = day.getLong("asr") + 40 * mn; val eve = day.getLong("isha") + 150 * mn
         val ios = mapOf("pano" to "ml", "window" to "s", "ring" to "s", "orbit" to "m", "script" to "ms", "table" to "ml", "clock" to "s", "moon" to "s",
-            "ribbon" to "m", "exit" to "m", "line" to "m", "night" to "sm", "ramadan" to "ms", "white" to "ms", "column" to "l", "actions" to "m", "prayed" to "ms")
+            "ribbon" to "m", "exit" to "m", "line" to "m", "night" to "sm", "ramadan" to "ms", "white" to "ms", "column" to "l", "actions" to "m", "prayed" to "ms", "infoline" to "m", "tiles" to "ms")
         fun dp(f: Char) = when (f) { 's' -> 158 to 158; 'm' -> 338 to 158; else -> 338 to 354 }
         fun btns(d: WData, now: Long): WidgetArt.Btns { val a = d.act(now, false) { false } ?: return WidgetArt.Btns()
             return WidgetArt.Btns(prayed = a.prayed, canPray = a.mark != null, act = a, muteK = d.next(now)?.k ?: "") }

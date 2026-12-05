@@ -272,14 +272,14 @@ struct KStyle {
         "window": (["count", "time", "hijri", "greg", "sky"], ["count", "sky"]),
         "ring": (["count", "time", "prev"], ["count", "prev"]),
         "orbit": (["count", "time", "hijri", "greg", "exit"], ["count", "time"]),
-        "script": (["count", "time", "hijri", "greg", "clock", "exit"], ["count", "time"]),
-        "table": (["city", "date", "greg", "clock", "count", "times", "exit", "iqama", "sunrise", "duha"], ["times", "exit"]),
+        "script": (["count", "time", "hijri", "exit"], ["count", "time"]),
+        "table": (["city", "day", "hijri", "greg", "clock", "count", "times", "exit", "iqama", "sunrise", "duha"], ["times", "exit"]),
         "clock": (["count", "time"], ["count", "time"]),
         "moon": (["wd", "next"], ["wd", "next"]),
         "ribbon": (["count", "labels"], ["count", "labels"]),
         "exit": (["time", "bar"], ["time", "bar"]),
         "actions": (["count", "time", "duha"], ["count", "time"]),
-        "line": (["count", "time", "hijri", "greg", "clock"], ["count", "time"]),
+        "line": (["count", "time", "hijri"], ["count", "time"]),
         "prayed": (["streak", "names", "now"], ["streak", "names", "now"]),
         "night": (["mid", "count", "sky"], ["mid", "count", "sky"]),
         "ramadan": (["imsak", "fajr", "prog"], ["imsak", "fajr", "prog"]),
@@ -306,7 +306,9 @@ struct KStyle {
         let d = defaultFor(type, font); guard let jj = j else { return d }
         let o = J(jj)
         let r = o.optJSONArray("rows")
-        let rows: Set<String> = (r == nil || (o.optInt("v") < 2 && type != "table")) ? d.rows : Set(r!.compactMap { $0 as? String })
+        var rows: Set<String> = (r == nil || (o.optInt("v") < 2 && type != "table")) ? d.rows : Set(r!.compactMap { $0 as? String })
+        // the table's «التاريخ» became «اسم اليوم» and «التاريخ الهجري» (1.0.3): the same line as before
+        if type == "table" && rows.contains("date") { rows.remove("date"); rows.insert("day"); rows.insert("hijri") }
         let wt = { (k: String) -> String in let v = o.optString(k, "m"); return ["l", "m", "b"].contains(v) ? v : "m" }
         let kl: Int
         if type == "script" || type == "actions" { kl = o.has("kl") ? o.optInt("kl", 7).coerceIn(0, 7) : (o.optBoolean("kash", true) ? KStyle.KL_DEF : 0) }

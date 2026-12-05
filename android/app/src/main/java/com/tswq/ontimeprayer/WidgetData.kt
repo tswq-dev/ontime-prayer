@@ -235,18 +235,21 @@ data class WStyle(val bg: String, val font: String, val rows: Set<String>, val t
             "window" to (listOf("count", "time", "hijri", "greg", "sky") to setOf("count", "sky")),
             "ring" to (listOf("count", "time", "prev") to setOf("count", "prev")),
             "orbit" to (listOf("count", "time", "hijri", "greg", "exit") to setOf("count", "time")),
-            "script" to (listOf("count", "time", "hijri", "greg", "clock", "exit") to setOf("count", "time")),
-            "table" to (listOf("city", "date", "greg", "clock", "count", "times", "exit", "iqama", "sunrise", "duha") to setOf("times", "exit")),
+            "script" to (listOf("count", "time", "hijri", "exit") to setOf("count", "time")),
+            "table" to (listOf("city", "day", "hijri", "greg", "clock", "count", "times", "exit", "iqama", "sunrise", "duha") to setOf("times", "exit")),
             "clock" to (listOf("count", "time") to setOf("count", "time")),
             "moon" to (listOf("wd", "next") to setOf("wd", "next")),
             "ribbon" to (listOf("count", "labels") to setOf("count", "labels")),
             "exit" to (listOf("time", "bar") to setOf("time", "bar")),
             "actions" to (listOf("count", "time", "duha") to setOf("count", "time")),
-            "line" to (listOf("count", "time", "hijri", "greg", "clock") to setOf("count", "time")),
+            "line" to (listOf("count", "time", "hijri") to setOf("count", "time")),
             "prayed" to (listOf("streak", "names", "now") to setOf("streak", "names", "now")),
             "night" to (listOf("mid", "count", "sky") to setOf("mid", "count", "sky")),
             "ramadan" to (listOf("imsak", "fajr", "prog") to setOf("imsak", "fajr", "prog")),
             "white" to (listOf("monthu", "days") to setOf("monthu", "days")),
+            // the info line and the tiles (1.0.3): the time now first, every piece the same size
+            "infoline" to (listOf("clock", "time", "count", "day", "hijri", "greg") to setOf("time", "count")),
+            "tiles" to (listOf("clock", "time", "count", "day", "hijri", "greg") to setOf("time", "count")),
             "column" to (listOf("count", "time", "sunrise", "duha", "exit", "hijri", "greg", "moon") to setOf("count", "exit", "hijri", "moon")))
         val BGS = setOf("sky", "light", "dark", "navy", "clear", "dyn")
         val CFS = setOf("hm", "clock", "m", "text")
@@ -260,13 +263,15 @@ data class WStyle(val bg: String, val font: String, val rows: Set<String>, val t
         fun klFor(type: String) = if (type == "script" || type == "actions" || type == "table" || type == "column") KL_DEF else 0
 
         /** Until the user picks, a widget uses the name font chosen for the app's own screen. */
-        fun defaultFor(type: String, font: String? = null) = WStyle(when (type) { "script", "line" -> "clear"; "prayed", "ramadan" -> "dark"; "white" -> "light"; else -> "sky" },
+        fun defaultFor(type: String, font: String? = null) = WStyle(when (type) { "script", "line", "infoline" -> "clear"; "prayed", "ramadan" -> "dark"; "white" -> "light"; else -> "sky" },
             font?.takeIf { it in setOf("kufi", "ruqaa", "naskh") } ?: "kufi", SHOW[type]?.second ?: emptySet(), if (type == "prayed") "pray" else "app", kl = klFor(type))
         fun from(type: String, j: JSONObject?, font: String? = null): WStyle {
             val d = defaultFor(type, font); if (j == null) return d
             val r = j.optJSONArray("rows")
             // looks saved before "what it shows" existed keep the defaults (only the table had rows then)
-            val rows = if (r == null || (j.optInt("v") < 2 && type != "table")) d.rows else (0 until r.length()).map { r.optString(it) }.toSet()
+            var rows = if (r == null || (j.optInt("v") < 2 && type != "table")) d.rows else (0 until r.length()).map { r.optString(it) }.toSet()
+            // the table's «التاريخ» became «اسم اليوم» and «التاريخ الهجري» (1.0.3): the same line as before
+            if (type == "table" && "date" in rows) rows = rows - "date" + "day" + "hijri"
             val wt = { k: String -> j.optString(k, "m").takeIf { it in setOf("l", "m", "b") } ?: "m" }
             // the stretch: script and actions keep their old "kash" switch; the others count a saved "kl" only from 0.18.2 ("kv": 2),
             // since the page saves back every key it was given and older looks carry the 7 that was everyone's default then.

@@ -65,7 +65,7 @@ class WFonts(private val kufiW: Map<Int, Typeface>, private val ruqaaW: Map<Int,
  * (sunrise on the right, the dial turns counter-clockwise); in English the drawing is mirrored.
  */
 object WidgetArt {
-    val TYPES = listOf("pano", "window", "ring", "orbit", "script", "table", "clock", "moon", "ribbon", "exit", "actions", "line", "prayed", "night", "ramadan", "white", "column")
+    val TYPES = listOf("pano", "window", "ring", "orbit", "script", "table", "clock", "moon", "ribbon", "exit", "actions", "line", "prayed", "night", "ramadan", "white", "column", "infoline", "tiles")
 
     /** The phone's own colours (Android 12+): light background, deeper background, text, softer text, accent. */
     @Volatile var dyn: IntArray? = null
@@ -305,7 +305,7 @@ object WidgetArt {
         when (type) {
             "pano" -> pano(cv, x); "window" -> window(cv, x); "ring" -> ring(cv, x); "orbit" -> orbit(cv, x)
             "script" -> script(cv, x); "table" -> table(cv, x); "clock" -> clock(cv, x); "moon" -> moonW(cv, x)
-            "ribbon" -> ribbon(cv, x); "exit" -> exit(cv, x); "actions" -> actions(cv, x, Btns()); "line" -> line(cv, x)
+            "ribbon" -> ribbon(cv, x); "exit" -> exit(cv, x); "actions" -> actions(cv, x, Btns()); "line" -> line(cv, x); "infoline" -> infoline(cv, x); "tiles" -> tiles(cv, x)
             "prayed" -> prayed(cv, x); "night" -> nightW(cv, x); "ramadan" -> ramadan(cv, x); "white" -> white(cv, x)
             "column" -> column(cv, x)
         }
@@ -327,7 +327,7 @@ object WidgetArt {
     /** Widgets laid out in dp grow with the space they get (a 4×2 made taller, a big phone), keeping their balance. */
     private fun fitScale(type: String, wDp: Float, hDp: Float): Float {
         val wide = wDp / hDp > 1.8f
-        val (dw, dh) = when (type) { "pano", "orbit", "actions" -> 340f to 170f; "exit", "line", "script" -> 340f to 90f; "ribbon" -> 340f to 96f
+        val (dw, dh) = when (type) { "pano", "orbit", "actions" -> 340f to 170f; "exit", "line", "script", "infoline", "tiles" -> 340f to 90f; "ribbon" -> 340f to 96f
             // the extra ones come wide or square; square ones are laid out from their own size
             "prayed", "night" -> if (wide) 340f to 90f else return 1f
             "ramadan", "white" -> if (wide) 340f to 170f else return 1f
@@ -505,8 +505,7 @@ object WidgetArt {
         val lines = ArrayList<Pair<String, Paint>>()
         if (x.style.has("time")) lines += x.d.clock(nx.at) to tp(x, x.plex, 1f, x.st.fg).apply { textSize = h * .30f }
         if (x.style.has("count")) lines += x.d.inTxt(nx, x.now) to tp(x, x.plex, 1f, x.st.sub).apply { textSize = h * .15f }
-        val dts = datesTxt(x); if (dts.isNotEmpty()) lines += dts to tp(x, x.plex, 1f, x.st.sub).apply { textSize = h * .13f }
-        if (x.style.has("clock")) lines += nowTxt(x, true) to tp(x, x.plex, 1f, x.st.sub).apply { textSize = h * .13f }
+        if (x.style.has("hijri")) lines += hijriTxt(x) to tp(x, x.plex, 1f, x.st.sub).apply { textSize = h * .13f }
         if (x.style.has("exit") && x.cur != null) lines += exitTxt(x) to tp(x, x.plex, 1f, x.st.sub).apply { textSize = h * .13f }
         if (lines.isNotEmpty() && w / h < 1.6f) {
             // square (the iPhone's small one, 1.0.3: the name came out smaller than the time beside it): the name across the
@@ -539,8 +538,7 @@ object WidgetArt {
         val nx = x.next ?: return
         val np = tp(x, x.nameTf, 1f, x.st.fg).apply { textSize = x.h * .36f }; val rp = tp(x, x.plex, 1f, x.st.fg).apply { textSize = x.h * .27f }
         val parts = ArrayList<Pair<String, Paint>>(); parts += x.d.name(nx.k) to np
-        val rest = listOf(if (x.style.has("time")) x.d.clock(nx.at) else "", if (x.style.has("count")) x.d.inTxt(nx, x.now) else "", datesTxt(x),
-            if (x.style.has("clock")) nowTxt(x, true) else "").filter { it.isNotEmpty() }
+        val rest = listOf(if (x.style.has("time")) x.d.clock(nx.at) else "", if (x.style.has("count")) x.d.inTxt(nx, x.now) else "", if (x.style.has("hijri")) hijriTxt(x) else "").filter { it.isNotEmpty() }
         rest.forEachIndexed { i, t -> if (i > 0) parts += "·" to rp; parts += t to rp }
         val gap = x.dp(8f); val total = parts.sumOf { it.second.measureText(it.first).toDouble() }.toFloat() + gap * (parts.size - 1)
         val scale = min((x.w - x.dp(32f)) / total, x.h * .62f / np.textSize); np.textSize *= scale; rp.textSize *= scale
@@ -566,12 +564,13 @@ object WidgetArt {
     // ---------- 5. table (4×1 up to 4×4): rows the user picks ----------
     private fun table(cv: Canvas, x: X) {
         card(cv, x); val nx = x.next ?: return
-        val rows = x.style.rows; val showT = "times" in rows || rows.none { it in setOf("city", "date", "count", "iqama") }
-        val hasHead = "city" in rows || "date" in rows || "greg" in rows || "clock" in rows; val hasCount = "count" in rows; val hasIq = "iqama" in rows
+        val rows = x.style.rows; val showT = "times" in rows || rows.none { it in setOf("city", "day", "hijri", "greg", "clock", "count", "iqama") }
+        val hasHead = rows.any { it in setOf("city", "day", "hijri", "greg", "clock") }; val hasCount = "count" in rows; val hasIq = "iqama" in rows
         val subRow = "exit" in rows || !hasCount
         // the city and the date on one line: on top at the end (over the countdown, the default), on top in the middle, or at the bottom (0.20)
         val headAt = if (!hasHead) "" else x.style.hp.takeIf { it == "c" || it == "b" } ?: "l"
-        val need = (if (hasHead) 22f else 0f) + (if (hasCount) 34f else 0f) + (if (showT) (if (subRow) 60f else 48f) else 0f) + (if (hasIq) 32f else 0f) + 8f
+        val clkS = if ("clock" in rows) x.d.clock(x.now) else null
+        val need = (if (hasHead) (if (clkS != null) 32f else 22f) else 0f) + (if (hasCount) 34f else 0f) + (if (showT) (if (subRow) 60f else 48f) else 0f) + (if (hasIq) 32f else 0f) + 8f
         val k = minOf(1.8f, x.h / x.u / need, x.w / x.u / 240f); val u = x.u * k
         val w = x.w; val pad = 12 * u; val hb = Rect()
         // after Isha the row shows tomorrow
@@ -580,17 +579,29 @@ object WidgetArt {
         // ---- measure: every block by its ink, so the margins look the same above and below
         // never smaller than 10.5dp: a short widget (4×1) shortens the line instead of shrinking it to unreadable (0.22)
         val hp = tp(x, x.plex, 11.5f, x.st.sub).apply { textSize = max(11.5f * u, 10.5f * x.u) }
-        val dd = x.day; val date = listOf(dd.optString("wd"), dd.optString("hd") + " " + dd.optString("hm") + " " + dd.optString("hy")).joinToString(" · ")
-        // narrow (4×1): the year goes first, then the date, before the line would shrink past readable (0.22)
-        val cityS = x.d.city.takeIf { "city" in rows && it.isNotEmpty() }
-        val noYear = listOf(dd.optString("wd"), dd.optString("hd") + " " + dd.optString("hm")).joinToString(" · ")
-        // with the Gregorian date and the time now when picked (1.0.3); narrow, the Gregorian goes before the year does
-        val greg = gregTxt(x).takeIf { "greg" in rows && it.isNotEmpty() }; val clk = if ("clock" in rows) x.d.clock(x.now) else null
-        val heads = listOf(date to greg, noYear to greg, noYear to null, dd.optString("wd") to null).map { (d, g) ->
-            listOfNotNull(cityS, x.d.digits(d).takeIf { "date" in rows }, g, clk).joinToString(" · ") }.distinct()
-        val hs = heads.firstOrNull { hp.measureText(it) <= (w - 2 * pad) / .85f } ?: heads.last()
-        var hTop = 0f; var hH = 0f
-        if (hasHead) { fit(hp, hs, w - 2 * pad); hp.getTextBounds(hs, 0, hs.length, hb); hTop = hb.top.toFloat(); hH = (hb.bottom - hb.top).toFloat() }
+        // the city, the day's name, the Hijri and the Gregorian dates, each picked on its own (1.0.3); narrow (4×1), the year
+        // goes first, then the Gregorian, then the date, before the line would shrink past readable (0.22)
+        val dd = x.day; val cityS = x.d.city.takeIf { "city" in rows && it.isNotEmpty() }
+        val dayS = dd.optString("wd").takeIf { "day" in rows && it.isNotEmpty() }
+        val hjY = x.d.digits(dd.optString("hd") + " " + dd.optString("hm") + " " + dd.optString("hy")).takeIf { "hijri" in rows }
+        val hjN = x.d.digits(dd.optString("hd") + " " + dd.optString("hm")).takeIf { "hijri" in rows }
+        val greg = gregTxt(x).takeIf { "greg" in rows && it.isNotEmpty() }
+        val heads = listOf(listOf(cityS, dayS, hjY, greg), listOf(cityS, dayS, hjN, greg), listOf(cityS, dayS, hjN), listOf(cityS, dayS), listOf(dayS ?: cityS))
+            .map { it.filterNotNull().joinToString(" · ") }.filter { it.isNotEmpty() }.distinct()
+        // with the clock (1.0.3): the time now large at the start, the rest at the end on one line, or on two rather than shrink
+        val clkP = tp(x, x.plexB, 1f, x.st.fg).apply { textSize = hp.textSize * 2f }
+        val room = w - 2 * pad - (if (clkS != null) clkP.measureText(clkS) + 12 * u else 0f)
+        var hl = listOfNotNull(heads.firstOrNull { hp.measureText(it) <= room / (if (clkS != null) 1f else .85f) } ?: heads.lastOrNull())
+        if (clkS != null && hl.isNotEmpty() && hp.measureText(hl[0]) > room) {
+            val two = listOf(listOf(cityS, dayS).filterNotNull().joinToString(" · "), listOf(hjY ?: "", greg ?: "").filter { it.isNotEmpty() }.joinToString(" · ")).filter { it.isNotEmpty() }
+            val twoN = listOf(two.firstOrNull() ?: "", listOf(hjN ?: "", greg ?: "").filter { it.isNotEmpty() }.joinToString(" · ")).filter { it.isNotEmpty() }
+            hl = if (two.all { hp.measureText(it) <= room }) two else twoN }
+        hl.forEach { fit(hp, it, if (clkS != null) room else w - 2 * pad) }
+        val hs = hl.firstOrNull() ?: ""
+        var hTop = 0f; var hH = 0f; val lineH = hp.textSize * 1.35f; var cTop = 0f; var cH = 0f
+        if (hasHead) {
+            if (hs.isNotEmpty()) { hp.getTextBounds(hs, 0, hs.length, hb); hTop = hb.top.toFloat(); hH = (hb.bottom - hb.top).toFloat() + lineH * (hl.size - 1) }
+            if (clkS != null) { clkP.getTextBounds(clkS, 0, clkS.length, hb); cTop = hb.top.toFloat(); cH = (hb.bottom - hb.top).toFloat(); hH = max(hH, cH) } }
         val gH = 7 * u; val gR = 6 * u; val gI = 6 * u
         val rowH = if (subRow) 52 * u else 40 * u; val iqH = 28 * u
         // the gold cell is a whole box (1.0.3): 6u from the title above it and from the iqama strip under it (its padding was
@@ -631,7 +642,13 @@ object WidgetArt {
         val total = fixed + bandH
         // ---- place, from the top: the rest of the height is shared equally above and below
         var y = (x.h - total) / 2
-        fun head(top: Float) { val base = top - hTop
+        fun head(top: Float) {
+            if (clkS != null) {
+                text(cv, x, clkS, startX(x, pad), top + (hH - cH) / 2 - cTop, clkP)
+                val dh = if (hs.isEmpty()) 0f else (hl.size - 1) * lineH + (hb.let { hp.getTextBounds(hs, 0, hs.length, it); (it.bottom - it.top).toFloat() })
+                hl.forEachIndexed { i, l -> text(cv, x, l, endX(x, pad), top + (hH - dh) / 2 - hTop + i * lineH, hp, false) }
+                return }
+            val base = top - hTop
             if (headAt == "l") text(cv, x, hs, endX(x, pad), base, hp, false) else center(cv, hs, w / 2, base, hp) }
         if (hasHead && headAt != "b") { head(y); y += hH + gH }
         if (hasCount) {
@@ -1018,6 +1035,78 @@ object WidgetArt {
     private val WDS_EN = listOf("S", "M", "T", "W", "T", "F", "S")
     private fun wdName(x: X, i: Int) = (if (x.d.ar) WD_AR else WD_EN)[((i % 7) + 7) % 7]
     private fun isWide(x: X) = x.w / x.h > 1.8f
+
+    // ---------- 18. info line, 19. tiles (1.0.3): the time now first, then the prayer with its time, the countdown and the
+    // dates, every piece the same size (the dates a little lighter); the fewer they are, the larger ----------
+    /** A piece: its texts in reading order, each with its kind: 0 the prayer's name, 1 bold, 2 the countdown, 3 a date. */
+    private class Piece(val parts: List<Pair<String, Int>>)
+    private fun pieces(x: X): List<Piece> {
+        val nx = x.next ?: return emptyList(); val out = ArrayList<Piece>()
+        if (x.style.has("clock")) out += Piece(listOf(nowTxt(x, true) to 1))
+        out += Piece(listOfNotNull(x.d.name(nx.k) to 0, if (x.style.has("time")) x.d.clock(nx.at) to 1 else null))
+        if (x.style.has("count")) out += Piece(listOf(x.d.inTxt(nx, x.now) to 2))
+        // the day's name and the Hijri date together in one piece, «الجمعة 24 جمادى الآخرة»
+        val dh = listOfNotNull(x.day.optString("wd").takeIf { x.style.has("day") && it.isNotEmpty() }, if (x.style.has("hijri")) hijriTxt(x) else null).joinToString(" ")
+        if (dh.isNotEmpty()) out += Piece(listOf(dh to 3))
+        if (x.style.has("greg")) gregTxt(x).takeIf { it.isNotEmpty() }?.let { out += Piece(listOf(it to 3)) }
+        return out
+    }
+    private fun pp(x: X, kind: Int, px: Float): Paint = when (kind) {
+        0 -> tp(x, x.nameTf, 1f, x.st.fg).apply { textSize = px * 1.25f }
+        1 -> tp(x, x.plexB, 1f, x.st.fg).apply { textSize = px }
+        2 -> tp(x, x.plexB, 1f, if (x.st.light) c("#0B4D3B") else x.st.acc).apply { textSize = px }
+        else -> tp(x, x.plex, 1f, x.st.sub).apply { textSize = px }
+    }
+    private fun pieceW(x: X, p: Piece, px: Float) = p.parts.sumOf { (t, k) -> pp(x, k, px).measureText(t).toDouble() }.toFloat() + (p.parts.size - 1) * px * .35f
+    /** The baseline that centres these pieces' ink on [cy]. */
+    private fun pieceBase(x: X, ps: List<Piece>, px: Float, cy: Float) = inkShift(ps.flatMap { p -> p.parts.map { (t, k) -> Triple(t, pp(x, k, px), 0f) } }, cy)
+    private fun drawPiece(cv: Canvas, x: X, p: Piece, cx: Float, y: Float, px: Float) {
+        val gap = px * .35f; val ws = p.parts.map { (t, k) -> pp(x, k, px).measureText(t) }; val w = ws.sum() + gap * (ws.size - 1)
+        var at = if (x.rtl) cx + w / 2 else cx - w / 2
+        p.parts.forEachIndexed { i, (t, k) -> center(cv, t, if (x.rtl) at - ws[i] / 2 else at + ws[i] / 2, y, pp(x, k, px)); at += if (x.rtl) -(ws[i] + gap) else ws[i] + gap }
+    }
+
+    /** Info line: the pieces one after another with a dot between; too small on one line, two lines of the same size. */
+    private fun infoline(cv: Canvas, x: X) {
+        card(cv, x); val ps = pieces(x); if (ps.isEmpty()) return
+        val pad = max(x.dp(16f), kSafe(x)); val ww = x.w - 2 * pad; val hh = x.h - 2 * x.dp(8f); val dot = " · "
+        fun rowW(r: List<Piece>, px: Float) = r.sumOf { pieceW(x, it, px).toDouble() }.toFloat() + (r.size - 1) * pp(x, 3, px).measureText(dot)
+        fun fitRow(r: List<Piece>, cap: Float): Float { var px = cap; while (px > 6f && rowW(r, px) > ww) px *= .96f; return px }
+        var rows = listOf(ps); var px = fitRow(ps, min(hh * .62f, x.dp(64f)))
+        if (ps.size > 2 && px < hh * .28f) { var best = 0f
+            for (i in 1 until ps.size) { val a = ps.subList(0, i); val b = ps.subList(i, ps.size); val q = min(fitRow(a, hh * .34f), fitRow(b, hh * .34f)); if (q > best) { best = q; rows = listOf(a, b) } }
+            px = best }
+        val lh = px * 1.6f; val top = (x.h - lh * rows.size) / 2
+        rows.forEachIndexed { j, r ->
+            val y = pieceBase(x, r, px, top + lh * j + lh / 2); val dp = pp(x, 3, px); val dw = dp.measureText(dot)
+            var at = if (x.rtl) x.w / 2 + rowW(r, px) / 2 else x.w / 2 - rowW(r, px) / 2
+            r.forEachIndexed { i, p -> val pw = pieceW(x, p, px)
+                drawPiece(cv, x, p, if (x.rtl) at - pw / 2 else at + pw / 2, y, px); at += if (x.rtl) -pw else pw
+                if (i < r.size - 1) { center(cv, dot, if (x.rtl) at - dw / 2 else at + dw / 2, y, dp); at += if (x.rtl) -dw else dw } }
+        }
+    }
+
+    /** Tiles: each piece in its cell, thin lines between; a cell as wide as what is in it, so all come out the same size. */
+    private fun tiles(cv: Canvas, x: X) {
+        card(cv, x); val ps = pieces(x); if (ps.isEmpty()) return
+        val padX = max(x.dp(14f), kSafe(x)); val padY = x.dp(8f); val ww = x.w - 2 * padX; val hh = x.h - 2 * padY; val n = ps.size; val cp = x.dp(14f)
+        val rows: List<List<Piece>> = if (x.w / x.h > 1.3f) when { n <= 3 -> listOf(ps); n == 4 -> listOf(ps.subList(0, 2), ps.subList(2, 4)); else -> listOf(ps.subList(0, 3), ps.subList(3, n)) }
+            else { val out = ArrayList<MutableList<Piece>>(); val probe = hh / 4 * .46f
+                // square: the short pieces side by side, the long ones on a line of their own
+                for (p in ps) { val l = out.lastOrNull(); if (n > 3 && l != null && l.size == 1 && pieceW(x, l[0], probe) + pieceW(x, p, probe) + 2 * cp <= ww) l += p else out += mutableListOf(p) }; out }
+        val rh = hh / rows.size; var px = min(rh * (if (n == 1) .62f else .46f), x.dp(64f))
+        while (px > 6f && rows.any { r -> r.sumOf { (pieceW(x, it, px) + cp).toDouble() } > ww }) px *= .96f
+        val line = paint(x.st.line).apply { strokeWidth = x.dp(1f) }
+        rows.forEachIndexed { j, r -> val top = padY + rh * j; val cy = top + rh / 2
+            if (j > 0) cv.drawLine(padX + x.dp(10f), top, x.w - padX - x.dp(10f), top, line)
+            val ws = r.map { pieceW(x, it, px) }; val sum = ws.sum(); val cw = ws.map { it + (ww - sum) * it / sum }
+            var at = if (x.rtl) x.w - padX else padX
+            r.forEachIndexed { i, p ->
+                drawPiece(cv, x, p, if (x.rtl) at - cw[i] / 2 else at + cw[i] / 2, pieceBase(x, listOf(p), px, cy), px)
+                at += if (x.rtl) -cw[i] else cw[i]
+                if (i < r.size - 1) cv.drawLine(at, top + rh * .2f, at, top + rh * .8f, line) }
+        }
+    }
     /** "غداً", "بعد يومين", "بعد ٤ أيام", "بعد ١٢ يوماً" (English: tomorrow, in 4 days). */
     private fun inDays(x: X, n: Int, about: Boolean = false): String {
         val ar = x.d.ar; val v = x.d.digits(n.toString()); val ab = if (!about) "" else if (ar) "نحو " else "about "

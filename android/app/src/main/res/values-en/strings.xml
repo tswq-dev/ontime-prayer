@@ -26,6 +26,10 @@
     <string name="w_alarm">Next alarm</string>
     <string name="wd_alarm">Your next alarm’s time and name; tap for your alarms.</string>
     <string name="wd_line">The next prayer in one line</string>
+    <string name="w_infoline">Info line</string>
+    <string name="wd_infoline">The time, the prayer and its time, the countdown and the date, all one size</string>
+    <string name="w_tiles">Tiles</string>
+    <string name="wd_tiles">Each piece in its own tile, all one size</string>
     <string name="w_prayed">My prayers today</string>
     <string name="wd_prayed">A circle per prayer, filled by “I prayed”, and the days in a row</string>
     <string name="w_night">Last third of the night</string>

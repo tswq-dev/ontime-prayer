@@ -544,8 +544,7 @@ enum KArt {
         var lines: [(String, APaint)] = []
         if x.style.has("time") { lines.append((x.d.clock(nx.at), ap(tp(x, x.plex, 1, x.st.fg)) { $0.textSize = h * 0.30 })) }
         if x.style.has("count") { lines.append((x.d.inTxt(nx, x.now), ap(tp(x, x.plex, 1, x.st.sub)) { $0.textSize = h * 0.15 })) }
-        let dts = datesTxt(x); if !dts.isEmpty { lines.append((dts, ap(tp(x, x.plex, 1, x.st.sub)) { $0.textSize = h * 0.13 })) }
-        if x.style.has("clock") { lines.append((nowTxt(x, true), ap(tp(x, x.plex, 1, x.st.sub)) { $0.textSize = h * 0.13 })) }
+        if x.style.has("hijri") { lines.append((hijriTxt(x), ap(tp(x, x.plex, 1, x.st.sub)) { $0.textSize = h * 0.13 })) }
         if x.style.has("exit") && x.cur != nil { lines.append((exitTxt(x), ap(tp(x, x.plex, 1, x.st.sub)) { $0.textSize = h * 0.13 })) }
         if !lines.isEmpty && w / h < 1.6 {
             // square (the iPhone's small one, 1.0.3: the name came out smaller than the time beside it): the name across the
@@ -578,8 +577,7 @@ enum KArt {
         guard let nx = x.next else { return }
         let np = ap(tp(x, x.nameTf, 1, x.st.fg)) { $0.textSize = x.h * 0.36 }, rp = ap(tp(x, x.plex, 1, x.st.fg)) { $0.textSize = x.h * 0.27 }
         var parts: [(String, APaint)] = [(x.d.name(nx.k), np)]
-        let rest = [x.style.has("time") ? x.d.clock(nx.at) : "", x.style.has("count") ? x.d.inTxt(nx, x.now) : "", datesTxt(x),
-                    x.style.has("clock") ? nowTxt(x, true) : ""].filter { !$0.isEmpty }
+        let rest = [x.style.has("time") ? x.d.clock(nx.at) : "", x.style.has("count") ? x.d.inTxt(nx, x.now) : "", x.style.has("hijri") ? hijriTxt(x) : ""].filter { !$0.isEmpty }
         for (i, t) in rest.enumerated() { if i > 0 { parts.append(("·", rp)) }; parts.append((t, rp)) }
         let gap = x.dp(8), total = parts.reduce(CGFloat(0)) { $0 + $1.1.measureText($1.0) } + gap * CGFloat(parts.count - 1)
         let scale = min((x.w - x.dp(32)) / total, x.h * 0.62 / np.textSize); np.textSize *= scale; rp.textSize *= scale
@@ -609,12 +607,13 @@ enum KArt {
     // ---------- 5. table (4×1 up to 4×4): rows the user picks ----------
     static func table(_ cv: ACanvas, _ x: X) {
         card(cv, x); guard let nx = x.next else { return }
-        let rows = x.style.rows, showT = rows.contains("times") || !rows.contains(where: { ["city", "date", "count", "iqama"].contains($0) })
-        let hasHead = rows.contains("city") || rows.contains("date") || rows.contains("greg") || rows.contains("clock"), hasCount = rows.contains("count"), hasIq = rows.contains("iqama")
+        let rows = x.style.rows, showT = rows.contains("times") || !rows.contains(where: { ["city", "day", "hijri", "greg", "clock", "count", "iqama"].contains($0) })
+        let hasHead = rows.contains(where: { ["city", "day", "hijri", "greg", "clock"].contains($0) }), hasCount = rows.contains("count"), hasIq = rows.contains("iqama")
         let subRow = rows.contains("exit") || !hasCount
         // the city and the date on one line: on top at the end (over the countdown, the default), on top in the middle, or at the bottom
         let headAt = !hasHead ? "" : (x.style.hp == "c" || x.style.hp == "b" ? x.style.hp : "l")
-        let need: CGFloat = (hasHead ? 22 : 0) + (hasCount ? 34 : 0) + (showT ? (subRow ? 60 : 48) : 0) + (hasIq ? 32 : 0) + 8
+        let clkS: String? = rows.contains("clock") ? x.d.clock(x.now) : nil
+        let need: CGFloat = (hasHead ? (clkS != nil ? 32 : 22) : 0) + (hasCount ? 34 : 0) + (showT ? (subRow ? 60 : 48) : 0) + (hasIq ? 32 : 0) + 8
         let k = min(1.8, x.h / x.u / need, x.w / x.u / 240), u = x.u * k
         let w = x.w, pad = 12 * u; var hb = Rect()
         // after Isha the row shows tomorrow
@@ -623,18 +622,31 @@ enum KArt {
         // ---- measure: every block by its ink, so the margins look the same above and below
         // never smaller than 10.5dp: a short widget shortens the line instead of shrinking it to unreadable
         let hp = ap(tp(x, x.plex, 11.5, x.st.sub)) { $0.textSize = max(11.5 * u, 10.5 * x.u) }
-        let dd = x.day, date = [dd.optString("wd"), dd.optString("hd") + " " + dd.optString("hm") + " " + dd.optString("hy")].joined(separator: " · ")
-        // narrow: the year goes first, then the date, before the line would shrink past readable
-        let cityS: String? = rows.contains("city") && !x.d.city.isEmpty ? x.d.city : nil
-        let noYear = [dd.optString("wd"), dd.optString("hd") + " " + dd.optString("hm")].joined(separator: " · ")
+        // the city, the day's name, the Hijri and the Gregorian dates, each picked on its own (1.0.3); narrow, the year goes
+        // first, then the Gregorian, then the date, before the line would shrink past readable
+        let dd = x.day, cityS: String? = rows.contains("city") && !x.d.city.isEmpty ? x.d.city : nil
+        let dayS: String? = rows.contains("day") && !dd.optString("wd").isEmpty ? dd.optString("wd") : nil
+        let hjY: String? = rows.contains("hijri") ? x.d.digits(dd.optString("hd") + " " + dd.optString("hm") + " " + dd.optString("hy")) : nil
+        let hjN: String? = rows.contains("hijri") ? x.d.digits(dd.optString("hd") + " " + dd.optString("hm")) : nil
+        let greg: String? = rows.contains("greg") && !gregTxt(x).isEmpty ? gregTxt(x) : nil
         var heads: [String] = []
-        // with the Gregorian date and the time now when picked (1.0.3); narrow, the Gregorian goes before the year does
-        let gS: String? = rows.contains("greg") && !gregTxt(x).isEmpty ? gregTxt(x) : nil, clk: String? = rows.contains("clock") ? x.d.clock(x.now) : nil
-        for (d, g) in [(date, gS), (noYear, gS), (noYear, nil), (dd.optString("wd"), nil)] as [(String, String?)] {
-            let s = [cityS, rows.contains("date") ? x.d.digits(d) : nil, g, clk].compactMap { $0 }.joined(separator: " · "); if !heads.contains(s) { heads.append(s) } }
-        let hs = heads.first { hp.measureText($0) <= (w - 2 * pad) / 0.85 } ?? heads.last!
-        var hTop: CGFloat = 0, hH: CGFloat = 0
-        if hasHead { fit(hp, hs, w - 2 * pad); hp.getTextBounds(hs, 0, hs.count, &hb); hTop = CGFloat(hb.top); hH = CGFloat(hb.bottom - hb.top) }
+        for parts in [[cityS, dayS, hjY, greg], [cityS, dayS, hjN, greg], [cityS, dayS, hjN], [cityS, dayS], [dayS ?? cityS]] {
+            let s = parts.compactMap { $0 }.joined(separator: " · "); if !s.isEmpty && !heads.contains(s) { heads.append(s) } }
+        // with the clock (1.0.3): the time now large at the start, the rest at the end on one line, or on two rather than shrink
+        let clkP = ap(tp(x, x.plexB, 1, x.st.fg)) { $0.textSize = hp.textSize * 2 }
+        let room = w - 2 * pad - (clkS != nil ? clkP.measureText(clkS!) + 12 * u : 0)
+        var hl: [String] = (heads.first { hp.measureText($0) <= room / (clkS != nil ? 1 : 0.85) } ?? heads.last).map { [$0] } ?? []
+        if clkS != nil, let f = hl.first, hp.measureText(f) > room {
+            let top2 = [cityS, dayS].compactMap { $0 }.joined(separator: " · ")
+            let two = [top2, [hjY, greg].compactMap { $0 }.joined(separator: " · ")].filter { !$0.isEmpty }
+            let twoN = [top2, [hjN, greg].compactMap { $0 }.joined(separator: " · ")].filter { !$0.isEmpty }
+            hl = two.allSatisfy { hp.measureText($0) <= room } ? two : twoN }
+        for l in hl { fit(hp, l, clkS != nil ? room : w - 2 * pad) }
+        let hs = hl.first ?? ""
+        var hTop: CGFloat = 0, hH: CGFloat = 0, cTop: CGFloat = 0, cH: CGFloat = 0, sH: CGFloat = 0; let lineH = hp.textSize * 1.35
+        if hasHead {
+            if !hs.isEmpty { hp.getTextBounds(hs, 0, hs.count, &hb); hTop = CGFloat(hb.top); sH = CGFloat(hb.bottom - hb.top); hH = sH + lineH * CGFloat(hl.count - 1) }
+            if let c = clkS { clkP.getTextBounds(c, 0, c.count, &hb); cTop = CGFloat(hb.top); cH = CGFloat(hb.bottom - hb.top); hH = max(hH, cH) } }
         let gH = 7 * u, gR = 6 * u, gI = 6 * u
         let rowH = subRow ? 52 * u : 40 * u, iqH = 28 * u
         // the gold cell is a whole box (1.0.3): 6u from the title above it and from the iqama strip under it (its padding was
@@ -675,7 +687,13 @@ enum KArt {
         let total = fixed + bandH
         // ---- place, from the top: the rest of the height is shared equally above and below
         var y = (x.h - total) / 2
-        func head(_ top: CGFloat) { let base = top - hTop
+        func head(_ top: CGFloat) {
+            if let c = clkS {
+                text(cv, x, c, startX(x, pad), top + (hH - cH) / 2 - cTop, clkP)
+                let dh = hs.isEmpty ? 0 : CGFloat(hl.count - 1) * lineH + sH
+                for (i, l) in hl.enumerated() { text(cv, x, l, endX(x, pad), top + (hH - dh) / 2 - hTop + CGFloat(i) * lineH, hp, false) }
+                return }
+            let base = top - hTop
             if headAt == "l" { text(cv, x, hs, endX(x, pad), base, hp, false) } else { center(cv, hs, w / 2, base, hp) } }
         if hasHead && headAt != "b" { head(y); y += hH + gH }
         if hasCount {

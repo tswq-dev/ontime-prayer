@@ -27,6 +27,10 @@
     <string name="w_alarm">المنبّه القادم</string>
     <string name="wd_alarm">وقت منبّهك القادم واسمه، والضغط يفتح المنبّهات.</string>
     <string name="wd_line">الصلاة القادمة في سطر</string>
+    <string name="w_infoline">سطر المعلومات</string>
+    <string name="wd_infoline">الساعة والصلاة ووقتها والعد والتاريخ، كلها بحجم واحد</string>
+    <string name="w_tiles">الخانات</string>
+    <string name="wd_tiles">كل معلومة في خانة، والخانات بحجم واحد</string>
     <string name="w_prayed">صلواتي اليوم</string>
     <string name="wd_prayed">دائرة لكل صلاة تمتلئ مع «صلّيت»، والأيام المتتالية</string>
     <string name="w_night">الثلث الأخير</string>
