@@ -1090,12 +1090,15 @@ object WidgetArt {
     private fun tiles(cv: Canvas, x: X) {
         card(cv, x); val ps = pieces(x); if (ps.isEmpty()) return
         val padX = max(x.dp(14f), kSafe(x)); val padY = x.dp(8f); val ww = x.w - 2 * padX; val hh = x.h - 2 * padY; val n = ps.size; val cp = x.dp(14f)
+        fun sizeOf(rows: List<List<Piece>>): Float { var px = min(hh / rows.size * (if (n == 1) .62f else .46f), x.dp(64f))
+            while (px > 6f && rows.any { r -> r.sumOf { (pieceW(x, it, px) + cp).toDouble() } > ww }) px *= .96f; return px }
+        // square: the short pieces side by side, the long ones on a line of their own; of the ways to lay them, the largest
+        fun paired(probe: Float): List<List<Piece>> { val out = ArrayList<MutableList<Piece>>()
+            for (p in ps) { val l = out.lastOrNull(); if (l != null && l.size == 1 && pieceW(x, l[0], probe) + pieceW(x, p, probe) + 2 * cp <= ww) l += p else out += mutableListOf(p) }; return out }
         val rows: List<List<Piece>> = if (x.w / x.h > 1.3f) when { n <= 3 -> listOf(ps); n == 4 -> listOf(ps.subList(0, 2), ps.subList(2, 4)); else -> listOf(ps.subList(0, 3), ps.subList(3, n)) }
-            else { val out = ArrayList<MutableList<Piece>>(); val probe = hh / 4 * .46f
-                // square: the short pieces side by side, the long ones on a line of their own
-                for (p in ps) { val l = out.lastOrNull(); if (n > 3 && l != null && l.size == 1 && pieceW(x, l[0], probe) + pieceW(x, p, probe) + 2 * cp <= ww) l += p else out += mutableListOf(p) }; out }
-        val rh = hh / rows.size; var px = min(rh * (if (n == 1) .62f else .46f), x.dp(64f))
-        while (px > 6f && rows.any { r -> r.sumOf { (pieceW(x, it, px) + cp).toDouble() } > ww }) px *= .96f
+            else if (n <= 3) ps.map { listOf(it) }
+            else listOf(3, 4, 5, 6).map { paired(hh / it * .46f) }.plus(listOf(ps.map { listOf(it) })).maxByOrNull { sizeOf(it) }!!
+        val rh = hh / rows.size; val px = sizeOf(rows)
         val line = paint(x.st.line).apply { strokeWidth = x.dp(1f) }
         rows.forEachIndexed { j, r -> val top = padY + rh * j; val cy = top + rh / 2
             if (j > 0) cv.drawLine(padX + x.dp(10f), top, x.w - padX - x.dp(10f), top, line)
